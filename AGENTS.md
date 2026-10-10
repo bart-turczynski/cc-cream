@@ -3,12 +3,14 @@
 Node status-line tool for Claude Code: reads Claude Code's stdin JSON, prints a
 colored ≤3-row bar. Zero tokens — the model never sees the output.
 
-A *segment* is one field on the bar. A *slice* is one fp issue; slices link to
-fp issues by test name.
+A *segment* is one field on the bar. A *slice* is one fp issue; its tests
+carry the issue id in their names (`test('CREAM-xxxxxxxx: …')`).
 
 `features/` is frozen: no new `.feature` file or scenario. New tests are plain code — `tests/unit/` for units, `tests/e2e/` for the built product driven from outside (CLI process, HTTP, browser, built artifact). When a scenario gets in the way of a change, replace it with a plain test that checks the same outcome, then delete it.
 
-A test that runs git imports `tests/support/git-env.js` first.
+`pnpm test` loads `tests/support/git-env.js` into every test file (`--import`),
+so no test's git call can reach this repository through a hook's `GIT_DIR`. A
+test that runs git also imports it first, so a single-file run is safe too.
 
 Gate done on `pnpm test`.
 
@@ -24,8 +26,9 @@ The marketplace listing is a separate catalogue repo whose `cc-cream/`
 directory CI generates from `plugin/`. Edit `plugin/`. No root
 `marketplace.json`.
 
-Tag `@needs-cli` on any scenario that shells out to a live `claude`. The
-publish runner has none.
+The publish runner has no `claude`. A test that shells out to a live `claude`
+skips itself when `command -v claude` fails (a frozen scenario carries
+`@needs-cli` instead).
 
 `docs/` is gitignored, so `docs/PRD.md` and `docs/PRDv2.md` — the spec — are
 absent from a fresh clone.

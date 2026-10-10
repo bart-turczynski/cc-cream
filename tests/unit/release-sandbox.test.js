@@ -58,7 +58,7 @@ function release(dir, argstr, { record = false } = {}) {
 
 const readVersion = (...segs) => JSON.parse(fs.readFileSync(path.join(...segs), 'utf8')).version;
 
-test('a dry run bumps all three version locations in lockstep and tags locally', (t) => {
+test('CREAM-rkxwseym: a dry run bumps all three version locations in lockstep and tags locally', (t) => {
   const dir = sandboxRepo(t, '0.2.0');
   const r = release(dir, 'patch --skip-tests');
   assert.equal(r.exit, 0, r.errs.join('\n'));
@@ -70,7 +70,7 @@ test('a dry run bumps all three version locations in lockstep and tags locally',
   assert.equal(git(dir, 'cat-file', '-t', 'v0.2.1'), 'tag', 'v0.2.1 must be an annotated tag object');
 });
 
-test('the publish path runs the test gate, commits, tags, and pushes', (t) => {
+test('CREAM-rkxwseym: the publish path runs the test gate, commits, tags, and pushes', (t) => {
   const dir = sandboxRepo(t, '0.2.0');
   const r = release(dir, 'patch --publish', { record: true });
   assert.equal(r.exit, 0, r.errs.join('\n'));
@@ -86,7 +86,7 @@ test('the publish path runs the test gate, commits, tags, and pushes', (t) => {
   assert.ok(r.logs.join('\n').includes('Released v0.2.1'), `got:\n${r.logs.join('\n')}`);
 });
 
-test('it refuses to release from a branch other than main', (t) => {
+test('CREAM-rkxwseym: it refuses to release from a branch other than main', (t) => {
   const dir = sandboxRepo(t, '0.2.0');
   git(dir, 'checkout', '-q', '-b', 'feature/wip');
   const r = release(dir, 'patch --skip-tests');
@@ -95,7 +95,7 @@ test('it refuses to release from a branch other than main', (t) => {
   assert.equal(readVersion(dir, 'package.json'), '0.2.0');
 });
 
-test('it refuses to release with uncommitted tracked changes', (t) => {
+test('CREAM-rkxwseym: it refuses to release with uncommitted tracked changes', (t) => {
   const dir = sandboxRepo(t, '0.2.0');
   fs.appendFileSync(path.join(dir, 'CHANGELOG.md'), '\nstray edit\n');
   const r = release(dir, 'patch --skip-tests');
@@ -104,7 +104,7 @@ test('it refuses to release with uncommitted tracked changes', (t) => {
   assert.equal(readVersion(dir, 'package.json'), '0.2.0');
 });
 
-test('it prints usage when no bump is given', (t) => {
+test('CREAM-rkxwseym: it prints usage when no bump is given', (t) => {
   const dir = sandboxRepo(t, '0.2.0');
   const r = release(dir, '--skip-tests');
   assert.equal(r.exit, 1);

@@ -25,7 +25,7 @@ function snapshot(dir) {
   return [refs, fs.readFileSync(path.join(gitDir, 'HEAD'), 'utf8'), fs.readFileSync(path.join(gitDir, 'config'), 'utf8')].join('\n---\n');
 }
 
-test('the sandbox release tests leave the repository GIT_DIR names untouched', (t) => {
+test('CREAM-zdyjsqks: the sandbox release tests leave the repository GIT_DIR names untouched', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-cream-decoy-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const decoy = path.join(home, 'decoy');

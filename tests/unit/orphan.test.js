@@ -31,19 +31,19 @@ function cachedEngine(t, registry) {
   return engine;
 }
 
-test('a path not under the plugin cache is never an orphan', () => {
+test('CREAM-uadphjbe: a path not under the plugin cache is never an orphan', () => {
   assert.equal(isOrphanedPluginRun(ENGINE), false);
 });
 
-test('a cache path with no registry file (ENOENT) counts as orphaned', (t) => {
+test('CREAM-uadphjbe: a cache path with no registry file (ENOENT) counts as orphaned', (t) => {
   assert.equal(isOrphanedPluginRun(cachedEngine(t, undefined)), true);
 });
 
-test('a cache path with a corrupt registry (non-ENOENT) is conservatively not orphaned', (t) => {
+test('CREAM-uadphjbe: a cache path with a corrupt registry (non-ENOENT) is conservatively not orphaned', (t) => {
   assert.equal(isOrphanedPluginRun(cachedEngine(t, 'not json{{{')), false);
 });
 
-test('a registry listing only other plugins is orphaned', (t) => {
+test('CREAM-uadphjbe: a registry listing only other plugins is orphaned', (t) => {
   const engine = cachedEngine(t, (_v, pluginsDir) => ({
     version: 2,
     plugins: {
@@ -55,7 +55,7 @@ test('a registry listing only other plugins is orphaned', (t) => {
   assert.equal(isOrphanedPluginRun(engine), true);
 });
 
-test('a registry listing cc-cream at a matching installPath is not orphaned', (t) => {
+test('CREAM-uadphjbe: a registry listing cc-cream at a matching installPath is not orphaned', (t) => {
   const engine = cachedEngine(t, (versionDir) => ({
     version: 2,
     plugins: { 'cc-cream@cc-cream': [{ installPath: versionDir, version: '0.2.0' }] },
@@ -63,20 +63,20 @@ test('a registry listing cc-cream at a matching installPath is not orphaned', (t
   assert.equal(isOrphanedPluginRun(engine), false);
 });
 
-test('a registry with the plugins key set to null counts as orphaned', (t) => {
+test('CREAM-uadphjbe: a registry with the plugins key set to null counts as orphaned', (t) => {
   assert.equal(isOrphanedPluginRun(cachedEngine(t, { version: 2, plugins: null })), true);
 });
 
-test('a non-array plugins entry is skipped and counts as orphaned', (t) => {
+test('CREAM-uadphjbe: a non-array plugins entry is skipped and counts as orphaned', (t) => {
   assert.equal(isOrphanedPluginRun(cachedEngine(t, { version: 2, plugins: { 'cc-cream@cc-cream': 'not-an-array' } })), true);
 });
 
-test('an entry with a non-string installPath is not matched and counts as orphaned', (t) => {
+test('CREAM-uadphjbe: an entry with a non-string installPath is not matched and counts as orphaned', (t) => {
   const engine = cachedEngine(t, { version: 2, plugins: { 'cc-cream@cc-cream': [{ installPath: 42, version: '0.2.0' }] } });
   assert.equal(isOrphanedPluginRun(engine), true);
 });
 
-test('an entry with a non-existent installPath falls back to path.resolve and counts as orphaned', (t) => {
+test('CREAM-uadphjbe: an entry with a non-existent installPath falls back to path.resolve and counts as orphaned', (t) => {
   const engine = cachedEngine(t, {
     version: 2,
     plugins: { 'cc-cream@cc-cream': [{ installPath: '/nonexistent/path/that/does/not/exist', version: '0.2.0' }] },

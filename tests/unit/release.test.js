@@ -12,7 +12,7 @@ for (const [bump, expected] of [['patch', '0.2.1'], ['minor', '0.3.0'], ['major'
   });
 }
 
-test('nextVersion rejects an unrecognized bump keyword', () => {
+test('CREAM-rkxwseym: nextVersion rejects an unrecognized bump keyword', () => {
   assert.throws(() => nextVersion('0.2.0', 'huge'), /unknown bump/i);
 });
 
@@ -29,7 +29,7 @@ const CHANGELOG = `# Changelog
 - Older stuff.
 `;
 
-test('rollChangelog promotes Unreleased to a dated version and reopens Unreleased', () => {
+test('CREAM-rkxwseym: rollChangelog promotes Unreleased to a dated version and reopens Unreleased', () => {
   const rolled = rollChangelog(CHANGELOG, '0.3.0', '2026-06-01');
 
   const first = rolled.match(/^##\s*\[(\d+\.\d+\.\d+)\][^\n]*/m);
@@ -46,7 +46,7 @@ test('rollChangelog promotes Unreleased to a dated version and reopens Unrelease
   assert.ok(section.includes('A real fix.'), `the entry must sit under [0.3.0], got:\n${section}`);
 });
 
-test('rollChangelog refuses to release an empty Unreleased section', () => {
+test('CREAM-rkxwseym: rollChangelog refuses to release an empty Unreleased section', () => {
   const empty = `# Changelog
 
 ## [Unreleased]
@@ -59,11 +59,11 @@ test('rollChangelog refuses to release an empty Unreleased section', () => {
   assert.throws(() => rollChangelog(empty, '0.3.0', '2026-06-01'), /nothing/i);
 });
 
-test('rollChangelog refuses a CHANGELOG with no Unreleased section', () => {
+test('CREAM-rkxwseym: rollChangelog refuses a CHANGELOG with no Unreleased section', () => {
   assert.throws(() => rollChangelog('# Changelog\n\n## [0.2.0] — 2026-05-30\n', '0.3.0', '2026-06-01'), /no "## \[Unreleased\]"/);
 });
 
-test('setJsonVersion changes only the version value, preserving formatting', () => {
+test('CREAM-rkxwseym: setJsonVersion changes only the version value, preserving formatting', () => {
   const manifest = `{
   "name": "cc-cream",
   "version": "0.2.0",
@@ -76,6 +76,6 @@ test('setJsonVersion changes only the version value, preserving formatting', () 
   assert.equal(out, manifest.replace('"0.2.0"', '"0.3.0"'));
 });
 
-test('setJsonVersion refuses a document with no version field', () => {
+test('CREAM-rkxwseym: setJsonVersion refuses a document with no version field', () => {
   assert.throws(() => setJsonVersion('{ "name": "cc-cream" }', '0.3.0'), /No "version" field/);
 });

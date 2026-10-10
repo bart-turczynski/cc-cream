@@ -7,8 +7,9 @@
 // at the real repository (CREAM-zdyjsqks). git itself lists the variables to
 // drop.
 //
-// Import this module FIRST in every test file that spawns git, so it runs
-// before any other import and before any test, however the file is launched.
+// `pnpm test` preloads it into every test file (`node --import … --test`).
+// A test file that spawns git also imports it FIRST, so a single-file run is
+// covered too.
 
 import { spawnSync } from 'node:child_process';
 

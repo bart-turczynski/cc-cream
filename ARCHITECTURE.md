@@ -135,7 +135,8 @@ a `url` git source; the `owner/repo` shorthand is GitHub-only.
 ## Tests
 
 `features/` is frozen: no new `.feature` file or scenario. New tests are plain
-`node:test` code, and slices link to fp issues by test name. When a scenario
+`node:test` code, and a slice's tests carry its fp issue id in their names
+(`test('CREAM-xxxxxxxx: …')`). When a scenario
 gets in the way of a change, replace it with a plain test that checks the same
 outcome, then delete it.
 
@@ -169,7 +170,9 @@ human walks by hand, with no runner and no step definitions, because its steps
 end in a web form, npm's indexing and Anthropic's review. `@needs-cli` covers
 anything shelling out to a live `claude`, including the `--strict` pre-submission
 pass (`pnpm run test:cli`). An untagged scenario that shells out to a
-missing CLI would silently break `npm publish` — CREAM-xzhidmjt.
+missing CLI would silently break `npm publish` — CREAM-xzhidmjt. The `node:test`
+suite has no tag: a test that needs a live `claude` skips itself when
+`command -v claude` fails.
 
 Beyond the `package.json` scripts:
 

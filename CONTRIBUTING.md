@@ -23,9 +23,9 @@ For coverage:
 pnpm run coverage
 ```
 
-For TDD (re-runs on file change):
+For TDD (re-runs the `node:test` suite on file change):
 ```bash
-node --test --watch "tests/**/*.test.js"
+pnpm run watch
 ```
 
 ## Writing tests
@@ -34,10 +34,14 @@ node --test --watch "tests/**/*.test.js"
 `node:test` code — `tests/unit/` for units, `tests/e2e/` for the built product
 driven from outside (CLI process, HTTP, browser, built artifact). When a
 scenario gets in the way of a change, replace it with a plain test that checks
-the same outcome, then delete it. Slices link to fp issues by test name.
+the same outcome, then delete it. A slice's tests carry its fp issue id in
+their names (`test('CREAM-xxxxxxxx: …')`). A test that needs a live `claude`
+skips itself when `command -v claude` fails: CI runners have none.
 
-A test that runs git imports `tests/support/git-env.js` before anything else,
-so a pre-push hook's `GIT_DIR` cannot point its git calls at this repository.
+`pnpm test` loads `tests/support/git-env.js` into every test file (`--import`),
+so a pre-push hook's `GIT_DIR` cannot point a test's git calls at this
+repository. A test that runs git also imports it first, so a single-file
+`node --test` run is safe too.
 
 ## Hard constraints
 
