@@ -79,9 +79,10 @@ coverage:
   <<: *pnpm
   script:
     - pnpm install --frozen-lockfile
-    # Default profile only — @needs-cli scenarios stay excluded, so this is
-    # CI-safe like the publish gate.
-    - pnpm exec c8 --reporter=text --reporter=cobertura cucumber-js
+    # Both suites, as `pnpm test` runs them: the default cucumber profile
+    # (@needs-cli scenarios stay excluded, so this is CI-safe like the publish
+    # gate) and the node:test files under tests/.
+    - pnpm exec c8 --reporter=text --reporter=cobertura pnpm run test:suites
   coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
   artifacts:
     reports:
@@ -116,7 +117,7 @@ publish:
     # npm major can't silently change publish behavior at release time.
     - npm install -g npm@11
     - pnpm install --frozen-lockfile
-    # prepublishOnly runs the full test suite (lint + knip + validate + cucumber)
+    # prepublishOnly runs the full test suite (lint + knip + validate + cucumber + node:test)
     # before the package is published. OIDC handles auth — no npm token.
     - npm publish
   rules:
