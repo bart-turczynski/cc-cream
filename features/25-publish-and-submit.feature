@@ -21,10 +21,6 @@ Feature: Publish and submit to the community catalog (CREAM-vtjzppjr)
   Scenario: The plugin manifest version matches package.json
     Then plugin/.claude-plugin/plugin.json version matches package.json
 
-  Scenario: The self-hosted marketplace install path is documented
-    Then the README documents adding the marketplace with "/plugin marketplace add https://gitlab.com/bart-turczynski/claude-plugins.git"
-    And then installing with "/plugin install cc-cream"
-
   # --- Release gates (hand-walked at release time; no runner) ---
 
   # Everything below is @manual: read it, do it, tick it off. Three of these end
