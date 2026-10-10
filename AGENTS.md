@@ -3,8 +3,12 @@
 Node status-line tool for Claude Code: reads Claude Code's stdin JSON, prints a
 colored ≤3-row bar. Zero tokens — the model never sees the output.
 
-A *segment* is one field on the bar. A *slice* is one `features/NN-*.feature`
-and its 1:1 fp issue; the feature file is the acceptance spec.
+A *segment* is one field on the bar. A *slice* is one fp issue; slices link to
+fp issues by test name.
+
+`features/` is frozen: no new `.feature` file or scenario. New tests are plain code — `tests/unit/` for units, `tests/e2e/` for the built product driven from outside (CLI process, HTTP, browser, built artifact). When a scenario gets in the way of a change, replace it with a plain test that checks the same outcome, then delete it.
+
+A test that runs git imports `tests/support/git-env.js` first.
 
 Gate done on `pnpm test`.
 

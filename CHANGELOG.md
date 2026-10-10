@@ -8,6 +8,16 @@ All notable changes to cc-cream are documented here. Format follows
 
 ### Changed
 
+- **`features/` is frozen; new tests are plain `node:test` code.** Agents write
+  every test and nobody reads the Gherkin, so `AGENTS.md`, `ARCHITECTURE.md` and
+  `CONTRIBUTING.md` no longer ask for a `.feature` file per slice: new tests go
+  in `tests/unit/` or `tests/e2e/`, and slices link to fp issues by test name.
+  Features 34–37 (release tooling, `--show`/`--hide`, `--set`,
+  `isOrphanedPluginRun`) moved to `node:test`. Feature 24 and the README
+  scenarios in 10 and 25 are gone, since they only matched doc wording, and so
+  is feature 21's copy of a feature-10 scenario. `pnpm test`,
+  `pnpm run coverage` and the CI coverage job run both suites, with c8
+  measuring them in one report.
 - **`AGENTS.md` no longer imports fp's generated `FP_AGENTS.md`.** That file
   sized issues by elapsed time and nested sub-issues, guidance the maintainer's
   fp skills now replace, and it loaded on every agent request. `CONTRIBUTING.md`
@@ -38,8 +48,8 @@ All notable changes to cc-cream are documented here. Format follows
   the release scenarios' sandbox `git init`, `commit`, `branch -M main` and `tag`
   inherited it. That set `core.bare`, renamed the checked-out branch to `main`
   and added a stray `v0.2.1` tag, twice. A support file now drops the variables
-  `git rev-parse --local-env-vars` lists before any scenario runs, and a scenario
-  reruns the sandbox scenarios with `GIT_DIR` aimed at a decoy repo to pin it.
+  `git rev-parse --local-env-vars` lists before any test runs git, and a test
+  reruns the sandbox release tests with `GIT_DIR` aimed at a decoy repo to pin it.
 
 ## [0.5.4] — 2026-09-05
 
