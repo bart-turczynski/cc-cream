@@ -48,6 +48,7 @@ const SEGMENT_FIELDS = {
   start: hourOr,
   end: hourOr,
   lead: posOr,
+  window: posOr, // miss: minutes a miss stays shown
 };
 
 function mergeConfig(parsed) {

@@ -24,7 +24,7 @@ ctx:21% [43k] | cache:99% | write:2% | ttl:60 | ∿ api:74% | in:43k | out:812 |
 Sonnet 4.6 | think:on | effort:high | My project session
 ```
 
-**Row 1 — this session:** context-window fill, cache hit rate, cache write rate, TTL countdown, API time ratio, input and output tokens, session cost.
+**Row 1 — this session:** context-window fill, cache hit rate, cache write rate, TTL countdown, recent cache-miss cause, API time ratio, input and output tokens, session cost.
 
 **Row 2 — rate-limit budgets:** 5h and 7d window usage with reset countdowns and a burn-rate projection. Hidden for API users.
 
@@ -34,7 +34,7 @@ Use `--hide` to remove any segments you don't need: `/cc-cream:setup --hide writ
 
 ## Features
 
-**Cache health.** `cache` shows your hit rate each turn and turns red when it drops sharply — the only signal you'll get that a compaction, a far-back edit, or a large tool result just invalidated your cache prefix. `ttl` counts down to when the cache goes cold, turning amber then red as the window closes. Supports both 5-minute (API) and 60-minute (subscriber) TTLs, auto-detected.
+**Cache health.** `cache` shows your hit rate each turn and turns red when it drops sharply — the only signal you'll get that a compaction, a far-back edit, or a large tool result just invalidated your cache prefix. `ttl` counts down to when the cache goes cold, turning amber then red as the window closes, and reads `ttl:cold` once it has. On Claude Code 2.1.251 and later it takes the expiry and the 5-minute or 60-minute TTL straight from Claude Code; on older versions it infers them. From 2.1.260, `miss` names why the cache last missed (`miss:tools_changed`) for a few minutes afterwards.
 
 **Rate-limit budgets.** `5h` and `7d` show how much of your rolling usage is gone and when each window resets. `burn` adds a live projection based on your current pace — useful before committing to a long agent run.
 
@@ -135,7 +135,7 @@ cc-cream-setup --hide 5h,7d,peak
 cc-cream-setup --show all
 ```
 
-`--show all` re-enables everything. `--hide` overrides `--show` when both name the same segment. Valid segment names: `ctx` `cache` `write` `ttl` `effort` `thinking` `api_ratio` `tokens_in` `tokens_out` `cost` `5h` `7d` `burn` `peak` `model` `session_name`.
+`--show all` re-enables everything. `--hide` overrides `--show` when both name the same segment. Valid segment names: `ctx` `cache` `write` `ttl` `miss` `effort` `thinking` `api_ratio` `tokens_in` `tokens_out` `cost` `5h` `7d` `burn` `peak` `model` `session_name`.
 
 ### Set config values
 

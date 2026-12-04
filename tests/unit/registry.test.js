@@ -15,6 +15,7 @@ const EXPECTED_DEFAULTS = {
     ctx: { on: true, row: 1, order: 2, amber: 30, orange: 40, red: 50, basis: 'window', ceiling: 200000, display: 'basis' },
     cache: { on: true, row: 1, order: 3, drop: 20, drop_recover: 80 },
     ttl: { on: true, row: 1, order: 4, amber: 50, red: 80 },
+    miss: { on: true, row: 1, order: 4.5, window: 5 },
     cost: { on: true, row: 1, order: 5 },
     '5h': { on: true, row: 2, order: 1, amber: 75, red: 90 },
     '7d': { on: true, row: 2, order: 2, amber: 75, red: 90 },
@@ -29,7 +30,7 @@ const EXPECTED_DEFAULTS = {
     tokens_out: { on: true, row: 1, order: 8 },
   },
 };
-const EXPECTED_ROW1_ZONES = [['ctx', 'cache', 'write', 'ttl', 'api_ratio', 'tokens_in', 'tokens_out'], ['cost']];
+const EXPECTED_ROW1_ZONES = [['ctx', 'cache', 'write', 'ttl', 'miss', 'api_ratio', 'tokens_in', 'tokens_out'], ['cost']];
 
 test('CREAM-pvxvmznr: DEFAULTS keeps its values and key order', () => {
   assert.deepEqual(DEFAULTS, EXPECTED_DEFAULTS);
