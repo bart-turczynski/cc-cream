@@ -4,7 +4,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../../plugin/src/config.js';
-import { render } from '../../plugin/src/render.js';
+import { DEFAULTS, ROW1_ZONES } from '../../plugin/src/defaults.js';
+import { buildSegments, render } from '../../plugin/src/render.js';
 
 // The reset label past one day ("Sat 12:00") is formatted in the host's local zone.
 process.env.TZ = 'America/Los_Angeles';
@@ -34,4 +35,54 @@ test('CREAM-atjplfed: default bar for the 200k subscriber fixture is pinned', ()
     '5h:21% ↺ 21h14m | 7d:43% ↺ Sat 12:00',
     'Sonnet 4.6 | think:on | effort:high | example session',
   ].join('\n'));
+});
+
+// Row placement. A segment set to row 1, 2 or 3 must draw on that row. PEAK_NOW is a
+// Wednesday 07:00 Pacific, inside the peak window; burn gets a sample two points down
+// one minute earlier.
+const PEAK_NOW = Date.parse('2026-12-02T15:00:00Z');
+const PEAK_TTL_ANCHOR_MS = PEAK_NOW - 120000;
+const PREV_SESSION = { five_hour_pct: 20, ts: PEAK_NOW - 60000 };
+const ZONED_OFF = Object.fromEntries(ROW1_ZONES.flat().map((id) => [id, { on: false }]));
+
+const configWith = (segments) => loadConfig(JSON.stringify({ segments }));
+const renderAt = (cfg, data = loadInput('subscriber')) =>
+  render(data, cfg, ENV, PEAK_NOW, PREV_SESSION, PEAK_TTL_ANCHOR_MS);
+const textOf = (cfg, id, data = loadInput('subscriber')) =>
+  buildSegments(data, cfg, ENV, PEAK_NOW, PREV_SESSION, PEAK_TTL_ANCHOR_MS).segs[id]?.text;
+const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
+
+for (const id of Object.keys(DEFAULTS.segments)) {
+  test(`CREAM-atjplfed: ${id} renders on whichever row it is set to`, () => {
+    for (const row of [1, 2, 3]) {
+      const cfg = configWith({ [id]: { row } });
+      const text = textOf(cfg, id);
+      assert.ok(text, `${id} has no text for the subscriber fixture`);
+      const hits = renderAt(cfg).split('\n').flatMap((line, i) => (line.includes(text) ? [i] : []));
+      assert.deepEqual(hits, [row - 1], `${id} set to row ${row}`);
+    }
+  });
+}
+
+test('CREAM-atjplfed: an unzoned row-1 segment ties by config order inside zone 1', () => {
+  // effort and thinking tie with cache at order 3; the tie keeps zone 1's list order.
+  const cfg = configWith({ effort: { row: 1, order: 3 }, thinking: { row: 1, order: 3 } });
+  const [row1] = renderAt(cfg).split('\n');
+  assert.equal(plain(row1), 'ctx:3% [30k] | cache:55% | effort:xhigh | think:on | write:28% | ttl:58 | ∿ api:0% | in:30k | out:452 | ~$0.10', row1);
+});
+
+test('CREAM-atjplfed: a lone unzoned row-1 segment draws with no stray separator', () => {
+  const cfg = configWith({ ...ZONED_OFF, model: { row: 1 } });
+  const lines = renderAt(cfg).split('\n');
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], textOf(cfg, 'model'));
+});
+
+test('CREAM-atjplfed: an unzoned row-1 segment with no data leaves no empty row 1', () => {
+  const data = loadInput('subscriber');
+  delete data.model;
+  const cfg = configWith({ ...ZONED_OFF, model: { row: 1 } });
+  const lines = renderAt(cfg, data).split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].includes('5h:'), lines[0]);
 });
