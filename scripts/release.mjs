@@ -46,9 +46,9 @@ export function rollChangelog(text, version, date) {
 // Replace only the top-level "version" value, preserving the file's existing
 // formatting — a full JSON.parse/stringify round-trip would reformat unrelated
 // parts (e.g. expand a one-line keywords array), churning the release commit.
-export function setJsonVersion(text, version) {
+export function setJsonVersion(text, version, file = 'the manifest') {
   const next = text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
-  if (next === text) throw new Error('No "version" field to update.');
+  if (next === text) throw new Error(`No "version" field in ${file} to update.`);
   return next;
 }
 
@@ -56,14 +56,20 @@ export function setJsonVersion(text, version) {
 // (column 0 only, so a nested `version:` under another key is left alone),
 // keeping any trailing comment. Line edits rather than a YAML round-trip, for
 // the same no-churn reason as setJsonVersion and because Node has no YAML.
+// The whole line must match — key, one quoted or plain value, optional
+// ` # comment` — so an empty or comment-only value throws instead of being
+// skipped, and a plain value is replaced whole (YAML only starts a comment at
+// a `#` after whitespace, so `1.2.3#x` is one value).
 export function setCffVersion(text, version, date) {
-  const scalar = (key, value) => (src) =>
-    src.replace(new RegExp(`^(${key}:[ \\t]*)("[^"\\n]*"|'[^'\\n]*'|[^\\s#]+)`, 'm'), (_m, head, old) => {
+  const scalar = (key, value) => (src) => {
+    if (!new RegExp(`^${key}:`, 'm').test(src)) throw new Error(`No top-level "${key}:" in CITATION.cff to update.`);
+    const line = new RegExp(`^(${key}:[ \\t]*)("[^"\\n]*"|'[^'\\n]*'|[^\\s"'#]\\S*)((?:[ \\t]+#.*)?[ \\t]*)$`, 'm');
+    if (!line.test(src)) throw new Error(`Top-level "${key}:" in CITATION.cff has no value to update.`);
+    return src.replace(line, (_m, head, old, tail) => {
       const q = /^["']/.test(old) ? old[0] : '';
-      return `${head}${q}${value}${q}`;
+      return `${head}${q}${value}${q}${tail}`;
     });
-  if (!/^version:/m.test(text)) throw new Error('No top-level "version:" in CITATION.cff to update.');
-  if (!/^date-released:/m.test(text)) throw new Error('No top-level "date-released:" in CITATION.cff to update.');
+  };
   return scalar('date-released', date)(scalar('version', version)(text));
 }
 
@@ -133,10 +139,10 @@ export function runRelease({
   // before the first write, so a file that can't be bumped leaves none bumped.
   const read = (...segs) => fs.readFileSync(at(...segs), 'utf8');
   const bumped = [
-    ['package.json', setJsonVersion(read('package.json'), version)],
-    ['plugin/.claude-plugin/plugin.json', setJsonVersion(read('plugin', '.claude-plugin', 'plugin.json'), version)],
+    ['package.json', setJsonVersion(read('package.json'), version, 'package.json')],
+    ['plugin/.claude-plugin/plugin.json', setJsonVersion(read('plugin', '.claude-plugin', 'plugin.json'), version, 'plugin/.claude-plugin/plugin.json')],
     ['CHANGELOG.md', rolled],
-    ['.zenodo.json', setJsonVersion(read('.zenodo.json'), version)],
+    ['.zenodo.json', setJsonVersion(read('.zenodo.json'), version, '.zenodo.json')],
     ['CITATION.cff', setCffVersion(read('CITATION.cff'), version, date)],
   ];
   for (const [file, text] of bumped) fs.writeFileSync(at(file), text);

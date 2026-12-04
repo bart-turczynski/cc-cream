@@ -77,7 +77,7 @@ test('CREAM-rkxwseym: setJsonVersion changes only the version value, preserving 
 });
 
 test('CREAM-rkxwseym: setJsonVersion refuses a document with no version field', () => {
-  assert.throws(() => setJsonVersion('{ "name": "cc-cream" }', '0.3.0'), /No "version" field/);
+  assert.throws(() => setJsonVersion('{ "name": "cc-cream" }', '0.3.0', '.zenodo.json'), /No "version" field in \.zenodo\.json/);
 });
 
 const CFF = `cff-version: 1.2.0
@@ -108,4 +108,19 @@ test('CREAM-uubecjqz: setCffVersion refuses a file with no top-level version or 
   assert.throws(() => setCffVersion('title: x\nreferences:\n  - version: 1.0.0\ndate-released: "2026-05-30"\n', '0.3.0', '2026-06-01'),
     /No top-level "version:"/);
   assert.throws(() => setCffVersion('title: x\nversion: 0.2.0\n', '0.3.0', '2026-06-01'), /No top-level "date-released:"/);
+});
+
+test('CREAM-uubecjqz: setCffVersion refuses an empty or comment-only value rather than skip it', () => {
+  assert.throws(() => setCffVersion('version:\ndate-released:\n', '9.9.9', '2030-01-01'), /"version:" in CITATION.cff has no value/);
+  assert.throws(() => setCffVersion('version: 0.2.0\ndate-released:   \n', '9.9.9', '2030-01-01'),
+    /"date-released:" in CITATION.cff has no value/);
+  assert.throws(() => setCffVersion('version: # unset\ndate-released: 2026-05-30\n', '9.9.9', '2030-01-01'),
+    /"version:" in CITATION.cff has no value/);
+  assert.throws(() => setCffVersion('version: 0.2.0\ndate-released: # unset\n', '9.9.9', '2030-01-01'),
+    /"date-released:" in CITATION.cff has no value/);
+});
+
+test('CREAM-uubecjqz: setCffVersion replaces a whole plain value, never just the part before a #', () => {
+  assert.equal(setCffVersion('version: 1.2.3#x\ndate-released: 2026-05-30\n', '9.9.9', '2030-01-01'),
+    'version: 9.9.9\ndate-released: 2030-01-01\n');
 });
