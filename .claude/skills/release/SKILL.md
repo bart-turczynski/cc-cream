@@ -27,9 +27,10 @@ tag; a local publish carries no provenance, and the account's 2FA passkey blocks
 undone, and npm refuses to republish a version. Stop for explicit approval before it. Everything
 before it is local and discardable.
 
-Do not hand-edit the version in `package.json`, `plugin/.claude-plugin/plugin.json`, or the CHANGELOG
-heading. The CI gate (`features/25-publish-and-submit.feature`) fails on any drift between the three;
-the script is what keeps them in lockstep.
+Do not hand-edit the version in `package.json`, `plugin/.claude-plugin/plugin.json`, the CHANGELOG
+heading, `.zenodo.json`, or `CITATION.cff`. The CI gate fails on any drift between the five
+(`features/25-publish-and-submit.feature` for the first three, `citation:check` in `pretest` for the
+citation files); the script is what keeps them in lockstep.
 
 ## 1. Preflight
 

@@ -5,6 +5,8 @@ are reviewed when time allows, but there are no SLAs or roadmap commitments.
 
 ## Running the tests
 
+Prerequisites: Node, pnpm, and `python3` (any recent 3.x) on `PATH` — `pnpm test` runs the citation check, a Python script.
+
 ```bash
 pnpm install
 pnpm run hooks  # one-time: register the pre-push git hook (runs coverage)
