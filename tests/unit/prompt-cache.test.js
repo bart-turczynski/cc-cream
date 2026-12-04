@@ -89,6 +89,23 @@ test('CREAM-ainbtfvx: a cold cache hides ttl before caching was observed', () =>
   assert.equal(segsOf(withPc(warm({ warm: false, expires_at: null, caching_observed: 'yes' }))).ttl, null);
 });
 
+test('CREAM-ainbtfvx: warm false reads cold even with expires_at still ahead', () => {
+  const cold = { warm: false, caching_observed: true, ttl: '5m', expires_at: NOW_S + 300 };
+  assert.deepEqual(segsOf(withPc(cold)).ttl, { text: 'ttl:cold', color: null });
+  assert.equal(segsOf(withPc({ ...cold, caching_observed: false })).ttl, null);
+});
+
+test('CREAM-ainbtfvx: an expires_at more than 65 minutes ahead falls back to the inferred countdown', () => {
+  const inferred = { text: 'ttl:58', color: 'green' };
+  for (const expires_at of [NOW + 420000, 1e300, NOW_S + 86400, NOW_S + 3901]) {
+    assert.deepEqual(segsOf(withPc(warm({ expires_at }))).ttl, inferred, String(expires_at));
+  }
+});
+
+test('CREAM-ainbtfvx: an expires_at exactly 65 minutes ahead still counts down', () => {
+  assert.equal(segsOf(withPc(warm({ ttl: '1h', expires_at: NOW_S + 3900 }))).ttl.text, 'ttl:65');
+});
+
 test('CREAM-ainbtfvx: a malformed prompt_cache falls back to the inferred countdown', () => {
   const inferred = { text: 'ttl:58', color: 'green' };
   for (const pc of ['warm', [warm()], null, 7, warm({ warm: 'yes' }), warm({ expires_at: String(NOW_S + 420) }), {}]) {
@@ -178,22 +195,37 @@ function runDebug(data) {
     CC_CREAM_DEBUG: '1',
     CC_CREAM_DEBUG_LOG: log,
   };
-  const res = spawnSync(process.execPath, [ENGINE], { input: JSON.stringify(data), env, encoding: 'utf8' });
-  const first = fs.readFileSync(log, 'utf8').split('\n')[0];
-  fs.rmSync(home, { recursive: true, force: true });
-  return { status: res.status, first };
+  try {
+    const res = spawnSync(process.execPath, [ENGINE], { input: JSON.stringify(data), env, encoding: 'utf8' });
+    const first = fs.readFileSync(log, 'utf8').split('\n')[0];
+    return { status: res.status, first };
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 }
 
 test('CREAM-ainbtfvx: the debug line names the inferred TTL source', () => {
   const { status, first } = runDebug(SUBSCRIBER);
   assert.equal(status, 0);
-  assert.match(first, / ttlMin=60 ttlAnchor=none ttlSource=inferred$/);
+  assert.match(first, / ttlMin=60 ttlAnchor=none ttlSource=inferred ttlBand=inferred$/);
 });
 
 test('CREAM-ainbtfvx: the debug line names prompt_cache as the TTL source', () => {
   const { status, first } = runDebug(withPc(warm()));
   assert.equal(status, 0);
-  assert.match(first, / ttlMin=5 ttlAnchor=none ttlSource=prompt_cache$/);
+  assert.match(first, / ttlMin=5 ttlAnchor=none ttlSource=prompt_cache ttlBand=prompt_cache$/);
+});
+
+test('CREAM-ainbtfvx: the debug line names an inferred band under an unknown prompt_cache ttl', () => {
+  const { status, first } = runDebug(withPc(warm({ ttl: '10m' })));
+  assert.equal(status, 0);
+  assert.match(first, / ttlMin=60 ttlAnchor=none ttlSource=prompt_cache ttlBand=inferred$/);
+});
+
+test('CREAM-ainbtfvx: the debug line names inferred for a rejected prompt_cache countdown', () => {
+  const { status, first } = runDebug(withPc(warm({ expires_at: NOW_S + 86400 })));
+  assert.equal(status, 0);
+  assert.match(first, / ttlMin=60 ttlAnchor=none ttlSource=inferred ttlBand=inferred$/);
 });
 
 test('CREAM-ainbtfvx: the engine exits 0 on malformed prompt_cache', () => {

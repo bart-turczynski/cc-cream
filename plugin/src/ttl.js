@@ -26,15 +26,21 @@ export function resolveTtl({ rateLimits, config, env }) {
   return envOn(e.ENABLE_PROMPT_CACHING_1H) ? 60 : 5; // API user
 }
 
+// The longest TTL (1h) plus 5 minutes of clock slack: an `expires_at` further
+// ahead than this (milliseconds, garbage) is unusable.
+const MAX_AHEAD_MS = 65 * 60000;
+
 // stdin's `prompt_cache` (Claude Code 2.1.251+), read as the TTL source. Returns
 // null — fall back to the inference above — when it is absent or its TTL fields
 // are malformed: not an object, `warm` not a boolean, `expires_at` neither a
-// number nor null. `ttlMin` is null for a `ttl` other than "5m" or "1h".
-export function promptCacheTtl(pc) {
+// number nor null, or more than MAX_AHEAD_MS past `now`. `ttlMin` is null for a
+// `ttl` other than "5m" or "1h".
+export function promptCacheTtl(pc, now) {
   if (!pc || typeof pc !== 'object' || Array.isArray(pc)) return null;
   if (typeof pc.warm !== 'boolean') return null;
   const exp = pc.expires_at;
   if (exp != null && !isNum(exp)) return null;
+  if (isNum(exp) && exp * 1000 - now > MAX_AHEAD_MS) return null;
   return {
     warm: pc.warm,
     expiresMs: isNum(exp) ? exp * 1000 : null,

@@ -4,18 +4,21 @@ import { promptCacheTtl, resolveTtl } from './ttl.js';
 import { paint } from './utils.js';
 
 // Build the raw segment map (id → {text,color}|null) plus the resolved ttlMin
-// and its source. Shared by render() and the CC_CREAM_DEBUG diagnostics so the
-// segment logic runs through exactly one path. `ttlAnchorMs` is injected by the
-// I/O layer. A usable stdin `prompt_cache` is the source and its `ttl` the band
-// window; FORCE_PROMPT_CACHING_5M and the `ttl` pin only steer the inference.
+// and where the countdown (`ttlSource`) and its band minutes (`ttlBand`) came
+// from. Shared by render() and the CC_CREAM_DEBUG diagnostics so the segment
+// logic runs through exactly one path. `ttlAnchorMs` is injected by the I/O
+// layer. A usable stdin `prompt_cache` drives the countdown, and its `ttl` the
+// band when it is "5m" or "1h"; otherwise the inference (FORCE_PROMPT_CACHING_5M,
+// the `ttl` pin, auto) supplies them.
 export function buildSegments(data, cfg, env, now, prevSessionState = null, ttlAnchorMs = null) {
   const inferred = resolveTtl({ rateLimits: data?.rate_limits, config: cfg, env });
-  const pc = promptCacheTtl(data?.prompt_cache);
+  const pc = promptCacheTtl(data?.prompt_cache, now);
   const ttlSource = pc ? 'prompt_cache' : 'inferred';
+  const ttlBand = pc?.ttlMin != null ? 'prompt_cache' : 'inferred';
   const ttlMin = pc?.ttlMin ?? inferred;
   // CC_CREAM_TZ is an internal test/diagnostic seam, not a documented config key.
   const tz = env?.CC_CREAM_TZ || 'America/Los_Angeles';
-  return { ttlMin, ttlSource, segs: renderSegments(data, cfg, ttlMin, now, prevSessionState, tz, ttlAnchorMs) };
+  return { ttlMin, ttlSource, ttlBand, segs: renderSegments(data, cfg, ttlMin, now, prevSessionState, tz, ttlAnchorMs) };
 }
 
 // Assemble enabled+visible segments into up to three rows. `ttlAnchorMs` (the
