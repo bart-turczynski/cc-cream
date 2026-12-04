@@ -34,9 +34,12 @@ variables:
       - .pnpm-store
 
 # Runs the exact publish gate (`pnpm test`, which prepublishOnly also runs) on a
-# clean runner WITHOUT the claude CLI, on every MR and push to main. This catches
-# the CREAM-xzhidmjt class of bug — a scenario that shells out to a host CLI
-# absent on CI runners — at review time instead of at `npm publish` time.
+# clean runner WITHOUT the claude CLI, on every MR, push to main and tag. This
+# catches the CREAM-xzhidmjt class of bug — a scenario that shells out to a host
+# CLI absent on CI runners — at review time instead of at `npm publish` time.
+#
+# On a version tag this job IS the publish gate: `publish` needs both matrix legs
+# and skips prepublishOnly, so keep the $CI_COMMIT_TAG rule below.
 #
 # CLI-shelling scenarios are tagged @needs-cli and excluded from the default
 # (publish-gating) cucumber profile, so the gate is CI-safe by construction; this
@@ -119,6 +122,11 @@ publish:
   stage: publish
   image: node:26
   tags: [saas-linux-small-amd64]
+  # Waits for every leg of the tag pipeline's `test` matrix (Node 22 and 26):
+  # a red leg skips publish. That run is the gate for this tree. `needs` also
+  # narrows publish to `test` alone: a test-stage job given a tag rule later
+  # (e.g. coverage) no longer blocks publish unless it is added here too.
+  needs: [test]
   <<: *pnpm
   id_tokens:
     NPM_ID_TOKEN:
@@ -131,9 +139,13 @@ publish:
     # npm major can't silently change publish behavior at release time.
     - npm install -g npm@11
     - pnpm install --frozen-lockfile
-    # prepublishOnly runs the full test suite (lint + knip + validate + cucumber + node:test)
-    # before the package is published. OIDC handles auth — no npm token.
-    - npm publish
+    # --ignore-scripts skips prepublishOnly: the `test` job above already ran the
+    # full gate (lint + knip + validate + cucumber + node:test) on this tag, on
+    # both Node legs, and re-running it here only spends shared-runner minutes.
+    # prepublishOnly stays in package.json for a publish run by hand. The package
+    # has no prepack/prepare/postpack step, so nothing else is skipped; add one
+    # and this flag must go. OIDC handles auth — no npm token.
+    - npm publish --ignore-scripts
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 

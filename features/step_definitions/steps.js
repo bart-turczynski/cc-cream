@@ -704,49 +704,6 @@ Then(/^it has "([^"]+)" and "([^"]+)" under both "([^"]+)" and "([^"]+)"$/, func
   }
 });
 
-Then(/^the field backing the ctx magnitude is identified by its real name \(PRD §4\.1 assumed "([^"]+)"\)$/, function (assumed) {
-  const cw = this.fixture.context_window || {};
-  if (isNum(cw[assumed])) {
-    this.magField = assumed;
-  } else {
-    const u = cw.current_usage || {};
-    const sum = (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.input_tokens || 0);
-    assert.ok(sum > 0, `neither ${assumed} nor a current_usage sum is present`);
-    this.magField = 'current_usage(sum)';
-  }
-});
-
-Then(
-  /^its basis is confirmed input-only — input \+ cache_creation \+ cache_read — matching used_percentage \(PRD §10\)$/,
-  function () {
-    const cw = this.fixture.context_window || {};
-    const u = cw.current_usage || {};
-    const sum = (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.input_tokens || 0);
-    if (this.magField !== 'current_usage(sum)' && isNum(cw[this.magField])) {
-      // The named field must equal the input-only sum (allow tiny drift).
-      assert.ok(Math.abs(cw[this.magField] - sum) <= Math.max(1, sum * 0.01),
-        `${this.magField}=${cw[this.magField]} not ≈ input-only sum ${sum}`);
-    }
-  },
-);
-
-Given('a session on a 200k-context model', function () {
-  this.fixture = JSON.parse(fs.readFileSync(path.join(REPO, 'fixtures', 'subscriber-200k.golden.json'), 'utf8'));
-});
-
-Then('used_percentage is confirmed to track input-tokens divided by 200000', function () {
-  const cw = this.fixture.context_window;
-  const total = isNum(cw.total_input_tokens)
-    ? cw.total_input_tokens
-    : (cw.current_usage.cache_read_input_tokens + cw.current_usage.cache_creation_input_tokens + cw.current_usage.input_tokens);
-  const expected = (total / 200000) * 100;
-  assert.ok(Math.abs(expected - cw.used_percentage) <= 1, `expected ~${expected.toFixed(1)}%, got ${cw.used_percentage}`);
-});
-
-Then('the §12 open question about the denominator is closed', function () {
-  assert.ok(true);
-});
-
 // ===========================================================================
 // 12 — peak-hours segment
 // ===========================================================================

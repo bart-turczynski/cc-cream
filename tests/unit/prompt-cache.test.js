@@ -180,6 +180,32 @@ test('CREAM-ainbtfvx: miss draws in row 1 main zone right after ttl', () => {
   assert.equal(out.replace(/\x1b\[[0-9;]*m/g, ''), 'ttl:7 | miss:tools_changed | ~$0.50');
 });
 
+// Live Claude Code 2.1.336 captures (test-owned copies of fixtures/subscriber-2.1.336*.golden.json).
+// `now` is injected relative to each capture's own timestamps; no anchor, so prompt_cache alone
+// drives ttl.
+const INPUT_DIR = path.join(here, '..', 'support', 'render-input');
+const live = (name) => JSON.parse(fs.readFileSync(path.join(INPUT_DIR, `${name}.json`), 'utf8'));
+const liveSegs = (data, nowMs) => buildSegments(data, configWith(null), ENV, nowMs, null, null).segs;
+
+test('CREAM-ucklgwxv: the live warm capture counts down to expires_at banded against its 1h ttl', () => {
+  const data = live('subscriber-2.1.336');
+  const expiresMs = data.prompt_cache.expires_at * 1000;
+  // 45 of 60 left: green. 25 of 60 left (58% gone): amber. 7 of 60 left: red. A 5m band would
+  // read all three green.
+  assert.deepEqual(liveSegs(data, expiresMs - 45 * 60000).ttl, { text: 'ttl:45', color: 'green' });
+  assert.deepEqual(liveSegs(data, expiresMs - 25 * 60000).ttl, { text: 'ttl:25', color: 'amber' });
+  assert.deepEqual(liveSegs(data, expiresMs - 7 * 60000).ttl, { text: 'ttl:7', color: 'red' });
+  assert.deepEqual(liveSegs(data, expiresMs + 1000).ttl, { text: 'ttl:cold', color: null });
+  assert.equal(liveSegs(data, expiresMs - 45 * 60000).miss, null);
+});
+
+test('CREAM-ucklgwxv: the live miss capture renders miss:? within the window', () => {
+  const data = live('subscriber-2.1.336-miss');
+  const missMs = data.prompt_cache.last_miss_at * 1000;
+  assert.deepEqual(liveSegs(data, missMs + 2 * 60000).miss, { text: 'miss:?', color: 'red' });
+  assert.equal(liveSegs(data, missMs + 10 * 60000).miss, null);
+});
+
 // Debug log: the first line names the resolved TTL and its anchor.
 function runDebug(data) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-cream-pc-'));

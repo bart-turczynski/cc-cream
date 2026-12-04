@@ -172,8 +172,10 @@ outcome, then delete it.
   `journey_steps.js`).
 - `features/support/world.js` — custom world: sandbox HOME setup, a `run()`
   helper that spawns the engine, `makeTranscript()`, ANSI color helpers.
-- `fixtures/*.golden.json` — live-captured stdin samples, subscriber 1M and
-  200k, used as BDD inputs.
+- `fixtures/*.golden.json` — live-captured stdin samples: subscriber 1M and
+  200k (used as BDD inputs), and Claude Code 2.1.336 warm and cache-miss
+  captures (read by unit tests). `tests/support/render-input/` holds
+  test-owned copies, so a fixture refresh does not move the render pins.
 
 Profiles are declared in `cucumber.json`. The default is
 `not @manual and not @needs-cli`, so the gate is CI-safe by construction.
@@ -198,10 +200,16 @@ pnpm pack --dry-run                                        # verify tarball cont
 
 ## CI
 
-`.gitlab-ci.yml` runs the exact publish gate — `pnpm test` — on every MR and
-push to `main`, across a Node 22/26 matrix (`parallel: matrix`), on a runner
-with no `claude` CLI. The job asserts the CLI is absent, mirroring the publish
-environment.
+`.gitlab-ci.yml` runs the exact publish gate — `pnpm test` — on every MR,
+push to `main` and tag, across a Node 22/26 matrix (`parallel: matrix`), on a
+runner with no `claude` CLI. The job asserts the CLI is absent, mirroring the
+publish environment.
+
+On a version tag that run is the gate for the published tree: `publish` has
+`needs: [test]`, so it starts only after both legs pass, and runs
+`npm publish --ignore-scripts` so `prepublishOnly` doesn't repeat the suite on
+metered shared-runner minutes. `prepublishOnly` stays for a publish run by
+hand. `tests/unit/ci-config.test.js` pins these lines together.
 
 `pnpm run coverage` wraps both suites in one c8 run and enforces `--lines 90`;
 only lines is gated, the other three c8 metrics default to 0. The CI `coverage`

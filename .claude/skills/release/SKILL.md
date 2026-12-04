@@ -90,8 +90,9 @@ front of the one irreversible action.
 
 ## 4. Watch the pipeline
 
-The `publish` job runs on any tag matching `^v\d+\.\d+\.\d+$`, re-runs the full `prepublishOnly`
-suite, then publishes via OIDC. `sync-catalogue` follows on the same tag and pushes the generated
+The `publish` job runs on any tag matching `^v\d+\.\d+\.\d+$`, waits for the tag pipeline's `test`
+job (Node 22 and 26) to pass, then publishes via OIDC with `--ignore-scripts`, so it doesn't re-run
+the `prepublishOnly` suite. `sync-catalogue` follows on the same tag and pushes the generated
 `cc-cream/` directory to the catalogue repo — without `CATALOGUE_TOKEN` it no-ops with a message
 rather than failing the release.
 

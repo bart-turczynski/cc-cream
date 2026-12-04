@@ -31,6 +31,15 @@ All notable changes to cc-cream are documented here. Format follows
   `miss:?` with no known cause) for `miss.window` minutes (default 5). The
   debug log names where the countdown and its band came from
   (`ttlSource=` and `ttlBand=`, each `prompt_cache` or `inferred`).
+- **Golden fixtures from a live Claude Code 2.1.336 session.**
+  `fixtures/subscriber-2.1.336.golden.json` (warm `prompt_cache`, 1h TTL) and
+  `fixtures/subscriber-2.1.336-miss.golden.json` (a cache miss with no known
+  cause) sit beside the two pre-2.1.336 fixtures, which stay as the record for
+  older Claude Code versions that still render. Unit tests now pin `ctx`,
+  `ttl`, `miss` and the default bar against these real inputs. The two
+  feature-00 scenarios that assumed `used_percentage` equals
+  `total_input_tokens / context_window_size` became plain tests that hold it
+  for the old fixtures only.
 
 ### Changed
 
@@ -104,6 +113,11 @@ All notable changes to cc-cream are documented here. Format follows
   the only `@manual` scenario that was merely CLI-gated rather than
   human-judgment, so it is `@needs-cli` now — and it validates `plugin`, not `.`,
   which made the CLI check loose components and never open the plugin manifest.
+- **The CI `publish` job no longer re-runs the test suite.** It calls
+  `npm publish --ignore-scripts`, relying on the version tag's own Node 22/26
+  `test` run, which `needs: [test]` now names explicitly, so `prepublishOnly` doesn't run the
+  full gate a second time on metered shared-runner minutes. `prepublishOnly`
+  stays for a publish run by hand.
 
 ### Fixed
 
