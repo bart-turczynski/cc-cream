@@ -21,6 +21,13 @@ All notable changes to cc-cream are documented here. Format follows
 - **CI `test`, `coverage` and `sync-catalogue` run on the local runner.** They
   are tagged `local-docker`, so they stop spending the namespace's shared-runner
   minutes. `publish` stays on the hosted runner for npm trusted publishing.
+- **One segment registry defines every segment.** A table in
+  `plugin/src/defaults.js` holds each segment's id, row-1 zone and config
+  defaults; `DEFAULTS.segments` and `ROW1_ZONES` are derived from it instead of
+  being written out by hand, so a new segment can no longer be listed in one
+  and missed in the other. A test pins both to their previous values and key
+  order, and checks that `renderSegments()` returns exactly the registry ids.
+  The bar renders exactly as before.
 - **`features/` is frozen; new tests are plain `node:test` code.** Agents write
   every test and nobody reads the Gherkin, so `AGENTS.md`, `ARCHITECTURE.md` and
   `CONTRIBUTING.md` no longer ask for a `.feature` file per slice: new tests go
