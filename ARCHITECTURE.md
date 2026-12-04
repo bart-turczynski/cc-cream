@@ -198,10 +198,16 @@ pnpm pack --dry-run                                        # verify tarball cont
 
 ## CI
 
-`.gitlab-ci.yml` runs the exact publish gate — `pnpm test` — on every MR and
-push to `main`, across a Node 22/26 matrix (`parallel: matrix`), on a runner
-with no `claude` CLI. The job asserts the CLI is absent, mirroring the publish
-environment.
+`.gitlab-ci.yml` runs the exact publish gate — `pnpm test` — on every MR,
+push to `main` and tag, across a Node 22/26 matrix (`parallel: matrix`), on a
+runner with no `claude` CLI. The job asserts the CLI is absent, mirroring the
+publish environment.
+
+On a version tag that run is the gate for the published tree: `publish` has
+`needs: [test]`, so it starts only after both legs pass, and runs
+`npm publish --ignore-scripts` so `prepublishOnly` doesn't repeat the suite on
+metered shared-runner minutes. `prepublishOnly` stays for a publish run by
+hand. `tests/unit/ci-config.test.js` pins these lines together.
 
 `pnpm run coverage` wraps both suites in one c8 run and enforces `--lines 90`;
 only lines is gated, the other three c8 metrics default to 0. The CI `coverage`

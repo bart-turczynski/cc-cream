@@ -91,6 +91,15 @@ test('CREAM-ahuiarsu: the test job runs the full gate on version tags', () => {
   );
 });
 
+test('CREAM-ahuiarsu: publish waits on the tag test matrix and does not re-run the gate', () => {
+  const publish = jobs(CI).get('publish');
+  assert.ok(publish, '.gitlab-ci.yml has a publish job');
+  assert.deepEqual(needsOf(publish), ['test']);
+  const commands = publishCommands(publish);
+  assert.equal(commands.length, 1, 'publish runs npm publish exactly once');
+  assert.match(commands[0], /--ignore-scripts/);
+});
+
 test('CREAM-ahuiarsu: package.json keeps prepublishOnly as the full gate for hand publishes', () => {
   assert.equal(PKG.scripts?.prepublishOnly, 'pnpm test');
 });

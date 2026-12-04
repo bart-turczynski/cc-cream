@@ -104,6 +104,11 @@ All notable changes to cc-cream are documented here. Format follows
   the only `@manual` scenario that was merely CLI-gated rather than
   human-judgment, so it is `@needs-cli` now — and it validates `plugin`, not `.`,
   which made the CLI check loose components and never open the plugin manifest.
+- **The CI `publish` job no longer re-runs the test suite.** It now has
+  `needs: [test]`, so it waits for the version tag's own Node 22/26 `test` run,
+  and calls `npm publish --ignore-scripts`, so `prepublishOnly` doesn't run the
+  full gate a second time on metered shared-runner minutes. `prepublishOnly`
+  stays for a publish run by hand.
 
 ### Fixed
 
