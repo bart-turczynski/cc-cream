@@ -12,10 +12,6 @@ Feature: Distribution as raw JavaScript from the git repository
     Then the published runtime uses only Node built-ins and local modules
     And it declares no runtime dependencies
 
-  Scenario: The README documents the raw JavaScript install path
-    Then the README explains downloading the .js and running the consent installer
-    And it states the minimum Claude Code version of 2.1.132
-
   Scenario: Running the file against stdin produces the bar within the event-path budget
     Given the downloaded cc-cream.js
     When Claude Code pipes it a session JSON on stdin

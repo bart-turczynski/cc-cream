@@ -8,8 +8,8 @@ For the user-facing config schema, see [CONFIGURATION.md](CONFIGURATION.md).
 
 The plugin payload lives in a `plugin/` subdirectory (`plugin/src/`,
 `plugin/commands/`, `plugin/hooks/`, `plugin/.claude-plugin/plugin.json`).
-`package.json`, `pnpm-lock.yaml`, dev configs and `features/` stay at the repo
-root.
+`package.json`, `pnpm-lock.yaml`, dev configs, `features/` and `tests/` stay at
+the repo root.
 
 The split is deliberate. Claude Code's plugin installer runs `npm install`
 whenever it finds a `package.json` in the cached plugin tree, which pulled
@@ -134,9 +134,30 @@ a `url` git source; the `owner/repo` shorthand is GitHub-only.
 
 ## Tests
 
-- `features/NN-*.feature` — one Gherkin file per slice, 00 through 38. The
-  feature file is the acceptance spec.
-- `features/step_definitions/steps.js` — all step definitions.
+`features/` is frozen: no new `.feature` file or scenario. New tests are plain
+`node:test` code, and a slice's tests carry its fp issue id in their names
+(`test('CREAM-xxxxxxxx: …')`). When a scenario
+gets in the way of a change, replace it with a plain test that checks the same
+outcome, then delete it.
+
+`pnpm test` runs both suites through the `test:suites` script: Cucumber, then
+`node --test "tests/**/*.test.js"`.
+
+- `tests/unit/*.test.js` — units called in-process: the release helpers and
+  `runRelease()` against a sandbox git repo, the `--show`/`--hide`/`--set`
+  planners, `isOrphanedPluginRun()`.
+- `tests/e2e/*.test.js` — the built product driven from outside, e.g.
+  `cc-cream-setup` run as a process against a sandbox HOME.
+- `tests/support/git-env.js` — drops the variables
+  `git rev-parse --local-env-vars` lists. Every test file that runs git
+  imports it first. A pre-push hook in a linked worktree runs with `GIT_DIR`
+  set, and a sandbox's `git init`, `commit` and `tag` would otherwise rewrite
+  the real repository (CREAM-zdyjsqks). `tests/unit/git-env.test.js` reruns
+  the sandbox release tests with `GIT_DIR` aimed at a decoy repo to pin it.
+- `features/NN-*.feature` — the frozen Gherkin suite, one file per earlier
+  slice. Numbers 24 and 34–37 are retired.
+- `features/step_definitions/` — step definitions (`steps.js`,
+  `journey_steps.js`).
 - `features/support/world.js` — custom world: sandbox HOME setup, a `run()`
   helper that spawns the engine, `makeTranscript()`, ANSI color helpers.
 - `fixtures/*.golden.json` — live-captured stdin samples, subscriber 1M and
@@ -149,13 +170,17 @@ human walks by hand, with no runner and no step definitions, because its steps
 end in a web form, npm's indexing and Anthropic's review. `@needs-cli` covers
 anything shelling out to a live `claude`, including the `--strict` pre-submission
 pass (`pnpm run test:cli`). An untagged scenario that shells out to a
-missing CLI would silently break `npm publish` — CREAM-xzhidmjt.
+missing CLI would silently break `npm publish` — CREAM-xzhidmjt. The `node:test`
+suite has no tag: a test that needs a live `claude` skips itself when
+`command -v claude` fails.
 
 Beyond the `package.json` scripts:
 
 ```bash
 pnpm exec cucumber-js features/03-context-segment.feature  # one feature file
 pnpm exec cucumber-js --name "some scenario title"         # match by name
+node --test tests/unit/orphan.test.js                      # one test file
+node --test --test-name-pattern "some test name" "tests/**/*.test.js"
 pnpm pack --dry-run                                        # verify tarball contents
 ```
 
@@ -166,8 +191,9 @@ push to `main`, across a Node 22/26 matrix (`parallel: matrix`), on a runner
 with no `claude` CLI. The job asserts the CLI is absent, mirroring the publish
 environment.
 
-`pnpm run coverage` wraps the suite in c8 and enforces `--lines 90`; only lines
-is gated, the other three c8 metrics default to 0. The pre-push hook
+`pnpm run coverage` wraps both suites in one c8 run and enforces `--lines 90`;
+only lines is gated, the other three c8 metrics default to 0. The CI `coverage`
+job measures the same two suites but only reports. The pre-push hook
 (simple-git-hooks, registered once with `pnpm run hooks`) runs it. Skip with
 `SKIP_SIMPLE_GIT_HOOKS=1 git push`.
 

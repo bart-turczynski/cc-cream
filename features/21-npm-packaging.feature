@@ -23,7 +23,3 @@ Feature: npm packaging — license and lean published tarball (CREAM-oqhmzpgy)
     Then package.json restricts published files to the runtime via a files allowlist
     And the allowlist includes src and LICENSE and README.md
     And the allowlist excludes features, fixtures, docs, and archive
-
-  Scenario: The runtime still has no external dependencies
-    Then the published runtime uses only Node built-ins and local modules
-    And it declares no runtime dependencies
