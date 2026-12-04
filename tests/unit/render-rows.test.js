@@ -42,6 +42,31 @@ test('CREAM-atjplfed: default bar for the 200k subscriber fixture is pinned', ()
   ].join('\n'));
 });
 
+// The live Claude Code 2.1.336 captures carry prompt_cache, so ttl runs off expires_at and
+// needs no anchor. Each `now` sits 2 minutes after the capture's last API call (expires_at
+// less the 1h ttl); the 7d reset is then under a day out, so its label is locale-free.
+const renderLive = (name) => {
+  const data = loadInput(name);
+  const now = (data.prompt_cache.expires_at - 3600 + 120) * 1000;
+  return render(data, loadConfig(null), ENV, now, null, null);
+};
+
+test('CREAM-ucklgwxv: default bar for the live 2.1.336 warm capture is pinned', () => {
+  assert.equal(renderLive('subscriber-2.1.336'), [
+    '\x1b[32mctx:10% [41k]\x1b[0m | cache:53% | write:47% | \x1b[32mttl:58\x1b[0m | ∿ api:2% | in:41k | out:51 | ~$0.16',
+    '7d:58% ↺ 12h35m | \x1b[33mpeak until 11:00\x1b[0m',
+    'Haiku 5.5 | think:on | effort:medium | example session',
+  ].join('\n'));
+});
+
+test('CREAM-ucklgwxv: default bar for the live 2.1.336 miss capture is pinned', () => {
+  assert.equal(renderLive('subscriber-2.1.336-miss'), [
+    '\x1b[32mctx:10% [42k]\x1b[0m | cache:0% | write:100% | \x1b[32mttl:58\x1b[0m | \x1b[31mmiss:?\x1b[0m | ∿ api:2% | in:42k | out:3 | ~$0.17',
+    '7d:58% ↺ 12h33m | \x1b[33mpeak until 11:00\x1b[0m',
+    'Haiku 5.5 | think:on | effort:medium | example session',
+  ].join('\n'));
+});
+
 // Row placement. A segment set to row 1, 2 or 3 must draw on that row. PEAK_NOW is a
 // Wednesday 07:00 Pacific, inside the peak window; burn gets a sample two points down
 // one minute earlier.

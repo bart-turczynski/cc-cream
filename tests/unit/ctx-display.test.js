@@ -3,7 +3,10 @@
 // auto-compact window, so it differs from total_input_tokens / context_window_size.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { checkConfig, loadConfig, normalizeConfigField } from '../../plugin/src/config.js';
 import { renderSegments } from '../../plugin/src/segments.js';
 
@@ -111,4 +114,18 @@ test('CREAM-lhbsbdur: ctx hides without a numeric used_percentage', () => {
 
 test('CREAM-lhbsbdur: percentage remaining flips the default ctx figure', () => {
   assert.deepEqual(ctx(cw(), { percentage: 'remaining' }), { text: 'ctx:60% [160k]', color: 'orange' });
+});
+
+// A live Claude Code 2.1.336 capture (test-owned copy of fixtures/subscriber-2.1.336.golden.json):
+// used_percentage 10 against the auto-compact window, 41394 / 1000000 ≈ 4% of the full window.
+const INPUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'support', 'render-input');
+const LIVE = JSON.parse(fs.readFileSync(path.join(INPUT_DIR, 'subscriber-2.1.336.json'), 'utf8'));
+
+test('CREAM-ucklgwxv: on a live 2.1.336 input display "window" shows used_percentage', () => {
+  assert.deepEqual(ctx(LIVE.context_window), { text: 'ctx:10% [41k]', color: 'green' });
+  assert.deepEqual(ctx(LIVE.context_window, ctxCfg({ display: 'window' })), { text: 'ctx:10% [41k]', color: 'green' });
+});
+
+test('CREAM-ucklgwxv: on a live 2.1.336 input display "full" shows total/size', () => {
+  assert.deepEqual(ctx(LIVE.context_window, ctxCfg({ display: 'full' })), { text: 'ctx:4% [41k]', color: 'green' });
 });
