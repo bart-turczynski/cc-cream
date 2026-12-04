@@ -95,12 +95,12 @@ function writeDebug(env, lines) {
 // expected — a missing or malformed stdin field). Recomputes the segment map
 // through buildSegments() so it can never diverge from what render() drew.
 function logDebug(env, { data, cfg, now, prevSessionState, sessionId, rawLen, ttlAnchorMs, out }) {
-  const { ttlMin, segs } = buildSegments(data, cfg, env, now, prevSessionState, ttlAnchorMs);
+  const { ttlMin, ttlSource, segs } = buildSegments(data, cfg, env, now, prevSessionState, ttlAnchorMs);
   const onIds = Object.keys(cfg.segments).filter((id) => cfg.segments[id].on);
   const visible = onIds.filter((id) => segs[id]);
   const hidden = onIds.filter((id) => !segs[id]);
   writeDebug(env, [
-    `[${new Date(now).toISOString()}] session=${sessionId ?? 'none'} stdinBytes=${rawLen} ttlMin=${ttlMin} ttlAnchor=${ttlAnchorMs ?? 'none'}`,
+    `[${new Date(now).toISOString()}] session=${sessionId ?? 'none'} stdinBytes=${rawLen} ttlMin=${ttlMin} ttlAnchor=${ttlAnchorMs ?? 'none'} ttlSource=${ttlSource}`,
     `  output=${out ? JSON.stringify(out) : '<empty>'}`,
     `  visible=[${visible.join(',')}]`,
     `  hidden(on-but-absent)=[${hidden.join(',')}]`,

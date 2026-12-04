@@ -1,4 +1,4 @@
-import { numOr } from './utils.js';
+import { isNum, numOr } from './utils.js';
 
 const envOn = (v) => typeof v === 'string' && v !== '' && v !== '0' && v.toLowerCase() !== 'false';
 
@@ -12,7 +12,8 @@ function overCap(rl) {
 
 export function resolveTtl({ rateLimits, config, env }) {
   const e = env || {};
-  // FORCE override wins over everything (PRD §10).
+  // FORCE override wins over the rest of the inference (PRD §10). A usable
+  // prompt_cache outranks all of it; see promptCacheTtl() and buildSegments().
   if (envOn(e.FORCE_PROMPT_CACHING_5M)) return 5;
   // Explicit config pin.
   const pin = config ? config.ttl : 'auto';
@@ -23,4 +24,21 @@ export function resolveTtl({ rateLimits, config, env }) {
     return overCap(rateLimits) ? 5 : 60; // subscriber
   }
   return envOn(e.ENABLE_PROMPT_CACHING_1H) ? 60 : 5; // API user
+}
+
+// stdin's `prompt_cache` (Claude Code 2.1.251+), read as the TTL source. Returns
+// null — fall back to the inference above — when it is absent or its TTL fields
+// are malformed: not an object, `warm` not a boolean, `expires_at` neither a
+// number nor null. `ttlMin` is null for a `ttl` other than "5m" or "1h".
+export function promptCacheTtl(pc) {
+  if (!pc || typeof pc !== 'object' || Array.isArray(pc)) return null;
+  if (typeof pc.warm !== 'boolean') return null;
+  const exp = pc.expires_at;
+  if (exp != null && !isNum(exp)) return null;
+  return {
+    warm: pc.warm,
+    expiresMs: isNum(exp) ? exp * 1000 : null,
+    ttlMin: pc.ttl === '5m' ? 5 : pc.ttl === '1h' ? 60 : null,
+    observed: pc.caching_observed === true,
+  };
 }

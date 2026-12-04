@@ -57,13 +57,23 @@ const textOf = (cfg, id, data = loadInput('subscriber')) =>
   buildSegments(data, cfg, ENV, PEAK_NOW, PREV_SESSION, PEAK_TTL_ANCHOR_MS).segs[id]?.text;
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 
+// The subscriber input has no prompt_cache, so `miss` renders from a copy carrying a
+// miss two minutes before PEAK_NOW.
+const INPUT_FOR = {
+  miss: () => ({
+    ...loadInput('subscriber'),
+    prompt_cache: { last_miss_at: PEAK_NOW / 1000 - 120, last_miss_cause: { causes: ['tools_changed'] } },
+  }),
+};
+
 for (const id of Object.keys(DEFAULTS.segments)) {
   test(`CREAM-atjplfed: ${id} renders on whichever row it is set to`, () => {
+    const data = INPUT_FOR[id]?.() ?? loadInput('subscriber');
     for (const row of [1, 2, 3]) {
       const cfg = configWith({ [id]: { row } });
-      const text = textOf(cfg, id);
+      const text = textOf(cfg, id, data);
       assert.ok(text, `${id} has no text for the subscriber fixture`);
-      const hits = renderAt(cfg).split('\n').flatMap((line, i) => (line.includes(text) ? [i] : []));
+      const hits = renderAt(cfg, data).split('\n').flatMap((line, i) => (line.includes(text) ? [i] : []));
       assert.deepEqual(hits, [row - 1], `${id} set to row ${row}`);
     }
   });

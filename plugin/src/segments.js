@@ -1,5 +1,5 @@
 import { band, countdown, flipPct, fmtNum, isNum, localHM, numOr, pad2, peakStatus } from './utils.js';
-import { hasWindow } from './ttl.js';
+import { hasWindow, promptCacheTtl } from './ttl.js';
 
 function magnitudeTokens(cw) {
   // PRD §4.1 assumes `total_input_tokens`; fall back to the input-only sum of
@@ -70,14 +70,50 @@ function segCache(data, cfg, prevCachePct, recovering) {
 // the I/O layer — see resolveTtlAnchor() in cc-cream.js — and injected as
 // `anchorMs`, so this segment does no filesystem access. A null anchor (no token
 // growth, no last_api_ts, no readable transcript) hides the segment.
-function segTtl(cfg, ttlMin, now, anchorMs) {
+//
+// A usable stdin `prompt_cache` (`pc`, from promptCacheTtl()) replaces the
+// anchor: a warm cache counts down to `expires_at`, banded against `ttlMin`
+// (already its `ttl` when that is "5m" or "1h"). A cold one — not warm, no
+// `expires_at`, or already expired — reads `ttl:cold` uncolored once caching
+// was observed this session, and hides before that.
+function segTtl(cfg, ttlMin, now, anchorMs, pc) {
+  const s = cfg.segments.ttl;
+  if (pc) {
+    if (pc.warm && isNum(pc.expiresMs) && pc.expiresMs > now) {
+      const remainingMin = Math.ceil((pc.expiresMs - now) / 60000);
+      // expires_at past the ttl makes elapsed negative: clamp to 0 (green).
+      const pct = ttlMin > 0 ? Math.max(0, ((ttlMin - remainingMin) / ttlMin) * 100) : 0;
+      return { text: `ttl:${remainingMin}`, color: band(pct, s.amber, s.red) };
+    }
+    return pc.observed ? { text: 'ttl:cold', color: null } : null;
+  }
   if (!isNum(anchorMs)) return null;
   const elapsedMin = Math.floor(Math.max(0, now - anchorMs) / 60000);
   const remainingMin = Math.max(0, ttlMin - elapsedMin);
   const text = `ttl:${remainingMin}`;
-  const s = cfg.segments.ttl;
   const pctTtl = ttlMin > 0 ? (elapsedMin / ttlMin) * 100 : 0;
   return { text, color: band(pctTtl, s.amber, s.red) };
+}
+
+// The last cache miss and its cause, from stdin's `prompt_cache` (cause: Claude
+// Code 2.1.260+). Shown red while `last_miss_at` (epoch seconds) lies within the
+// last `window` minutes: `miss:` plus the causes joined with `+`, or `miss:?`
+// when Claude Code found no cause (`last_miss_cause: null`). Anything malformed —
+// a non-number, future or millisecond `last_miss_at`, a cause without a
+// non-empty array of strings — hides it.
+function segMiss(data, cfg, now) {
+  const pc = data?.prompt_cache;
+  if (!pc || typeof pc !== 'object' || Array.isArray(pc)) return null;
+  const at = pc.last_miss_at;
+  if (!isNum(at)) return null;
+  const ageMs = now - at * 1000;
+  if (ageMs < 0 || ageMs > cfg.segments.miss.window * 60000) return null;
+  const cause = pc.last_miss_cause;
+  if (cause === null) return { text: 'miss:?', color: 'red' };
+  const causes = cause && typeof cause === 'object' ? cause.causes : undefined;
+  if (!Array.isArray(causes) || causes.length === 0) return null;
+  if (!causes.every((c) => typeof c === 'string' && c !== '')) return null;
+  return { text: `miss:${causes.join('+')}`, color: 'red' };
 }
 
 function segCost(data) {
@@ -183,7 +219,8 @@ export function renderSegments(data, cfg, ttlMin, now, prevSessionState = null, 
       prevSessionState && isNum(prevSessionState.cache_pct) ? prevSessionState.cache_pct : undefined,
       prevSessionState?.recovering === true,
     ),
-    ttl: segTtl(cfg, ttlMin, now, ttlAnchorMs),
+    ttl: segTtl(cfg, ttlMin, now, ttlAnchorMs, promptCacheTtl(data?.prompt_cache)),
+    miss: segMiss(data, cfg, now),
     cost: segCost(data),
     '5h': segRate(data?.rate_limits?.five_hour, '5h', cfg, '5h', now),
     '7d': segRate(data?.rate_limits?.seven_day, '7d', cfg, '7d', now),

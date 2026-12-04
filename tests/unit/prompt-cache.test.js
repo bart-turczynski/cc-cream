@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../../plugin/src/config.js';
-import { buildSegments } from '../../plugin/src/render.js';
+import { buildSegments, render } from '../../plugin/src/render.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ENGINE = path.join(here, '..', '..', 'plugin', 'src', 'cc-cream.js');
@@ -40,10 +40,127 @@ test('CREAM-ainbtfvx: without prompt_cache and without an anchor ttl hides', () 
   assert.equal(segsOf(SUBSCRIBER, { anchorMs: null }).ttl, null);
 });
 
-// Today prompt_cache is ignored: the countdown still runs from the anchor.
-test('CREAM-ainbtfvx: a warm prompt_cache does not move the countdown yet', () => {
-  const data = { ...SUBSCRIBER, prompt_cache: { warm: true, caching_observed: true, ttl: '5m', expires_at: NOW_S + 420 } };
-  assert.deepEqual(segsOf(data).ttl, { text: 'ttl:58', color: 'green' });
+// prompt_cache present: it is the TTL source, and its expires_at drives the countdown.
+const warm = (over = {}) => ({ warm: true, caching_observed: true, ttl: '5m', expires_at: NOW_S + 420, ...over });
+const withPc = (pc, base = SUBSCRIBER) => ({ ...base, prompt_cache: pc });
+
+test('CREAM-ainbtfvx: a warm prompt_cache 7 minutes from expiry with ttl 5m renders ttl:7 green', () => {
+  assert.deepEqual(segsOf(withPc(warm())).ttl, { text: 'ttl:7', color: 'green' });
+});
+
+test('CREAM-ainbtfvx: the same expiry with ttl 1h renders ttl:7 banded against 60', () => {
+  // 53 of 60 minutes gone is past the red bound of 80%.
+  assert.deepEqual(segsOf(withPc(warm({ ttl: '1h' }))).ttl, { text: 'ttl:7', color: 'red' });
+  // 30 minutes left of 60 is half gone: amber.
+  assert.deepEqual(segsOf(withPc(warm({ ttl: '1h', expires_at: NOW_S + 1800 }))).ttl, { text: 'ttl:30', color: 'amber' });
+});
+
+test('CREAM-ainbtfvx: remaining minutes round up', () => {
+  assert.equal(segsOf(withPc(warm({ expires_at: NOW_S + 61 }))).ttl.text, 'ttl:2');
+  assert.equal(segsOf(withPc(warm({ expires_at: NOW_S + 1 }))).ttl.text, 'ttl:1');
+});
+
+test('CREAM-ainbtfvx: an unknown prompt_cache ttl bands against the inferred window', () => {
+  // A subscriber infers 60: 7 left of 60 is red. An API user infers 5: green.
+  assert.deepEqual(segsOf(withPc(warm({ ttl: '10m' }))).ttl, { text: 'ttl:7', color: 'red' });
+  assert.deepEqual(segsOf(withPc(warm({ ttl: '10m' }), {})).ttl, { text: 'ttl:7', color: 'green' });
+});
+
+test('CREAM-ainbtfvx: prompt_cache wins over FORCE_PROMPT_CACHING_5M and the ttl pin', () => {
+  const data = withPc(warm({ ttl: '1h', expires_at: NOW_S + 1800 }));
+  const expected = { text: 'ttl:30', color: 'amber' };
+  assert.deepEqual(segsOf(data, { env: { ...ENV, FORCE_PROMPT_CACHING_5M: '1' } }).ttl, expected);
+  assert.deepEqual(segsOf(data, { cfg: { ttl: 5 } }).ttl, expected);
+});
+
+test('CREAM-ainbtfvx: prompt_cache needs no anchor', () => {
+  assert.deepEqual(segsOf(withPc(warm()), { anchorMs: null }).ttl, { text: 'ttl:7', color: 'green' });
+});
+
+test('CREAM-ainbtfvx: a cold cache reads ttl:cold uncolored once caching was observed', () => {
+  assert.deepEqual(segsOf(withPc(warm({ warm: false, expires_at: null }))).ttl, { text: 'ttl:cold', color: null });
+  assert.deepEqual(segsOf(withPc(warm({ expires_at: null }))).ttl, { text: 'ttl:cold', color: null });
+  assert.deepEqual(segsOf(withPc(warm({ expires_at: NOW_S - 30 }))).ttl, { text: 'ttl:cold', color: null });
+  assert.deepEqual(segsOf(withPc(warm({ expires_at: NOW_S }))).ttl, { text: 'ttl:cold', color: null });
+});
+
+test('CREAM-ainbtfvx: a cold cache hides ttl before caching was observed', () => {
+  assert.equal(segsOf(withPc(warm({ warm: false, expires_at: null, caching_observed: false }))).ttl, null);
+  assert.equal(segsOf(withPc(warm({ warm: false, expires_at: null, caching_observed: 'yes' }))).ttl, null);
+});
+
+test('CREAM-ainbtfvx: a malformed prompt_cache falls back to the inferred countdown', () => {
+  const inferred = { text: 'ttl:58', color: 'green' };
+  for (const pc of ['warm', [warm()], null, 7, warm({ warm: 'yes' }), warm({ expires_at: String(NOW_S + 420) }), {}]) {
+    assert.deepEqual(segsOf(withPc(pc)).ttl, inferred, JSON.stringify(pc));
+  }
+});
+
+// miss: the last cache miss and its cause.
+const MISS_2M = { last_miss_at: NOW_S - 120, last_miss_cause: { causes: ['tools_changed'], tools_added: 2, tools_removed: 0 } };
+
+test('CREAM-ainbtfvx: a miss 2 minutes ago renders its cause red', () => {
+  assert.deepEqual(segsOf(withPc(MISS_2M)).miss, { text: 'miss:tools_changed', color: 'red' });
+});
+
+test('CREAM-ainbtfvx: two causes join with +', () => {
+  const pc = { ...MISS_2M, last_miss_cause: { causes: ['tools_changed', 'system_prompt_changed'], system_char_delta: 40 } };
+  assert.deepEqual(segsOf(withPc(pc)).miss, { text: 'miss:tools_changed+system_prompt_changed', color: 'red' });
+});
+
+test('CREAM-ainbtfvx: a recent miss with a null cause renders miss:?', () => {
+  assert.deepEqual(segsOf(withPc({ ...MISS_2M, last_miss_cause: null })).miss, { text: 'miss:?', color: 'red' });
+});
+
+test('CREAM-ainbtfvx: a miss 10 minutes ago renders nothing, until miss.window covers it', () => {
+  const pc = { ...MISS_2M, last_miss_at: NOW_S - 600 };
+  assert.equal(segsOf(withPc(pc)).miss, null);
+  assert.deepEqual(segsOf(withPc(pc), { cfg: { segments: { miss: { window: 15 } } } }).miss, { text: 'miss:tools_changed', color: 'red' });
+});
+
+test('CREAM-ainbtfvx: a miss exactly at the window edge still shows', () => {
+  assert.equal(segsOf(withPc({ ...MISS_2M, last_miss_at: NOW_S - 300 })).miss.text, 'miss:tools_changed');
+  assert.equal(segsOf(withPc({ ...MISS_2M, last_miss_at: NOW_S - 301 })).miss, null);
+});
+
+test('CREAM-ainbtfvx: a bad miss.window keeps the 5-minute default', () => {
+  for (const window of [0, -5, '15']) {
+    const cfg = configWith({ segments: { miss: { window } } });
+    assert.equal(cfg.segments.miss.window, 5, JSON.stringify(window));
+  }
+});
+
+test('CREAM-ainbtfvx: miss hides without prompt_cache or without a miss', () => {
+  assert.equal(segsOf(SUBSCRIBER).miss, null);
+  assert.equal(segsOf(withPc(warm({ last_miss_at: null, last_miss_cause: null }))).miss, null);
+});
+
+test('CREAM-ainbtfvx: malformed miss fields hide miss, never crash', () => {
+  const cases = [
+    'miss',
+    [MISS_2M],
+    null,
+    { ...MISS_2M, last_miss_at: String(NOW_S - 120) },
+    { ...MISS_2M, last_miss_at: NOW - 120000 }, // milliseconds: reads as far future
+    { ...MISS_2M, last_miss_at: NOW_S + 120 }, // future
+    { ...MISS_2M, last_miss_cause: undefined },
+    { ...MISS_2M, last_miss_cause: 'tools_changed' },
+    { ...MISS_2M, last_miss_cause: ['tools_changed'] },
+    { ...MISS_2M, last_miss_cause: { causes: 'tools_changed' } },
+    { ...MISS_2M, last_miss_cause: { causes: [] } },
+    { ...MISS_2M, last_miss_cause: { causes: ['tools_changed', 3] } },
+    { ...MISS_2M, last_miss_cause: { causes: [''] } },
+    { ...MISS_2M, last_miss_cause: {} },
+  ];
+  for (const pc of cases) {
+    assert.equal(segsOf(withPc(pc)).miss, null, JSON.stringify(pc));
+  }
+});
+
+test('CREAM-ainbtfvx: miss draws in row 1 main zone right after ttl', () => {
+  const data = withPc({ ...warm(), ...MISS_2M }, { cost: { total_cost_usd: 0.5 } });
+  const out = render(data, configWith(null), ENV, NOW, null, ANCHOR_MS);
+  assert.equal(out.replace(/\x1b\[[0-9;]*m/g, ''), 'ttl:7 | miss:tools_changed | ~$0.50');
 });
 
 // Debug log: the first line names the resolved TTL and its anchor.
@@ -67,8 +184,20 @@ function runDebug(data) {
   return { status: res.status, first };
 }
 
-test('CREAM-ainbtfvx: the debug line names ttlMin and ttlAnchor', () => {
+test('CREAM-ainbtfvx: the debug line names the inferred TTL source', () => {
   const { status, first } = runDebug(SUBSCRIBER);
   assert.equal(status, 0);
-  assert.match(first, / ttlMin=60 ttlAnchor=none$/);
+  assert.match(first, / ttlMin=60 ttlAnchor=none ttlSource=inferred$/);
+});
+
+test('CREAM-ainbtfvx: the debug line names prompt_cache as the TTL source', () => {
+  const { status, first } = runDebug(withPc(warm()));
+  assert.equal(status, 0);
+  assert.match(first, / ttlMin=5 ttlAnchor=none ttlSource=prompt_cache$/);
+});
+
+test('CREAM-ainbtfvx: the engine exits 0 on malformed prompt_cache', () => {
+  for (const pc of ['x', [1], null, { warm: 'yes', last_miss_at: 'soon', last_miss_cause: { causes: 5 } }]) {
+    assert.equal(runDebug(withPc(pc)).status, 0, JSON.stringify(pc));
+  }
 });

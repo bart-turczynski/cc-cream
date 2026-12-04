@@ -28,6 +28,9 @@ const REGISTRY = [
   { id: 'ctx', zone: 0, defaults: { on: true, row: 1, order: 2, amber: 30, orange: 40, red: 50, basis: 'window', ceiling: 200000, display: 'basis' } },
   { id: 'cache', zone: 0, defaults: { on: true, row: 1, order: 3, drop: 20, drop_recover: 80 } },
   { id: 'ttl', zone: 0, defaults: { on: true, row: 1, order: 4, amber: 50, red: 80 } },
+  // miss: the last prompt-cache miss and its cause, from stdin's prompt_cache,
+  // shown for `window` minutes after it happened.
+  { id: 'miss', zone: 0, defaults: { on: true, row: 1, order: 4.5, window: 5 } },
   { id: 'cost', zone: 1, defaults: { on: true, row: 1, order: 5 } },
   { id: '5h', zone: null, defaults: { on: true, row: 2, order: 1, amber: 75, red: 90 } },
   { id: '7d', zone: null, defaults: { on: true, row: 2, order: 2, amber: 75, red: 90 } },
