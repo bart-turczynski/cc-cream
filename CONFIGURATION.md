@@ -45,7 +45,7 @@ Run the doctor after editing by hand to catch typos and out-of-domain values:
 cc-cream-setup --check-config
 ```
 
-The statusLine refresh interval lives in `settings.json`, not here: set `refreshInterval` (seconds, default 60) on the statusLine entry, and cc-cream keeps your value through setup and plugin updates.
+The statusLine refresh interval lives in `settings.json`, not here: set `refreshInterval` (seconds, default 60) on the statusLine entry, and cc-cream keeps your value through setup and plugin updates. Only a number of 1 or more is kept; anything else (0, a negative number, a quoted "15") is reset to 60.
 
 ## Default config
 
