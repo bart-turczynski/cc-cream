@@ -45,7 +45,7 @@ All notable changes to cc-cream are documented here. Format follows
   `effort` and `thinking` segments no longer claim to need 2.1.145: Claude Code
   added `effort.level` and `thinking.enabled` in 2.1.119, below the minimum.
   README no longer says `context_window.current_usage` landed in 2.1.132; it
-  arrived in 2.0.70.
+  arrived in 2.0.70 (Claude Code changelog, 2.0.70).
 
 - **CI `test`, `coverage` and `sync-catalogue` run on the local runner.** They
   are tagged `local-docker`, so they stop spending the namespace's shared-runner

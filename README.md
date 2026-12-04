@@ -51,7 +51,7 @@ No network calls, no telemetry, no runtime dependencies — Node built-ins only.
 ## Requirements
 
 - **Node.js** — already present; Claude Code is a Node app.
-- **Claude Code ≥ 2.1.132** (released 2026-05-06). That release fixed the status line's `context_window` token counts, which until then reported cumulative session totals instead of current context usage, so `ctx` and the token segments read wrong numbers on older versions (Claude Code changelog, 2.1.132).
+- **Claude Code ≥ 2.1.132**. That release fixed the status line's `context_window` token counts, which until then reported cumulative session totals instead of current context usage, so `ctx` and the token segments read wrong numbers on older versions (Claude Code changelog, 2.1.132).
 
 ## Platform support
 

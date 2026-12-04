@@ -3,8 +3,8 @@ Feature: Optional segments — effort and thinking
   I want effort and thinking indicators I can switch on
   So that I can watch settings that affect burn and cache
 
-  # PRD §4.2. On by default. Null-checked: absent on models/CC versions that don't
-  # provide them (effort/thinking arrived in CC 2.1.119, below the 2.1.132 minimum), so they stay hidden
+  # PRD §4.2. On by default. Null-checked: absent on models that don't
+  # provide them (every supported CC version carries both: they arrived in 2.1.119), so they stay hidden
   # even when enabled.
 
   Scenario: On by default
