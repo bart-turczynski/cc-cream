@@ -172,8 +172,10 @@ outcome, then delete it.
   `journey_steps.js`).
 - `features/support/world.js` — custom world: sandbox HOME setup, a `run()`
   helper that spawns the engine, `makeTranscript()`, ANSI color helpers.
-- `fixtures/*.golden.json` — live-captured stdin samples, subscriber 1M and
-  200k, used as BDD inputs.
+- `fixtures/*.golden.json` — live-captured stdin samples: subscriber 1M and
+  200k (used as BDD inputs), and Claude Code 2.1.336 warm and cache-miss
+  captures (read by unit tests). `tests/support/render-input/` holds
+  test-owned copies, so a fixture refresh does not move the render pins.
 
 Profiles are declared in `cucumber.json`. The default is
 `not @manual and not @needs-cli`, so the gate is CI-safe by construction.
