@@ -79,7 +79,7 @@ The statusLine refresh interval lives in `settings.json`, not here: set `refresh
 ## Global keys
 
 - `numbers`: `compact` (e.g. `38k`) or `exact` (`38000`) for token magnitudes.
-- `ttl`: cache time-to-live used to color the `ttl` segment when Claude Code does not report it — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available. Precedence: stdin's `prompt_cache` (Claude Code ≥ 2.1.251) wins, then `FORCE_PROMPT_CACHING_5M`, then this pin, then `auto`. The env var and the pin decide the whole countdown when `prompt_cache` is absent (older Claude Code, or before the first response) or unusable (malformed, or an `expires_at` more than 65 minutes ahead), and the color band when `prompt_cache` reports a `ttl` other than `5m` or `1h`.
+- `ttl`: cache time-to-live used to color the `ttl` segment when Claude Code does not report it — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available. Precedence: stdin's `prompt_cache` (Claude Code ≥ 2.1.251; Claude Code changelog, 2.1.251) wins, then `FORCE_PROMPT_CACHING_5M`, then this pin, then `auto`. The env var and the pin decide the whole countdown when `prompt_cache` is absent (older Claude Code, or before the first response) or unusable (malformed, or an `expires_at` more than 65 minutes ahead), and the color band when `prompt_cache` reports a `ttl` other than `5m` or `1h`.
 - `percentage`: `consumed` (default) counts up — `ctx:19%` means 19% of the context is used (see `ctx` below for which window), `5h:67%` means 67% of the 5h budget is gone. `remaining` flips the budget/occupancy segments to count down (`ctx:81%`, `5h:33%`). Only `ctx`, `5h`, and `7d` flip; `cache%` (a hit-rate, not a budget) and `ttl` (a countdown) are unaffected. Thresholds are always expressed in consumed terms regardless of this setting.
 
 ## Per-segment keys
@@ -95,11 +95,11 @@ Colored segments additionally accept threshold keys. Thresholds mark the **lower
 
 | Segment | Row | Example | Meaning | Color |
 |---|---|---|---|---|
-| `ctx` | 1 | `ctx:19% [38k]` | context occupancy as `/context` shows it (auto-compact window on CC ≥ 2.1.336, full window with auto-compact off) + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
+| `ctx` | 1 | `ctx:19% [38k]` | context occupancy as `/context` shows it (auto-compact window on CC ≥ 2.1.336, full window with auto-compact off; Claude Code changelog, 2.1.336) + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
 | `cache` | 1 | `cache:95%` | last-turn cache hit rate (reads / total tokens) | neutral; **red** on a sharp drop (see below) |
 | `write` | 1 | `write:4%` | last-turn cache creation rate (new writes / total tokens) | neutral |
 | `ttl` | 1 | `ttl:52` · `ttl:cold` | minutes left before the prompt cache expires; `cold` once it has | `<50%` green · `50–80%` amber · `≥80%` red; `cold` neutral |
-| `miss` | 1 | `miss:tools_changed` | cause of a prompt-cache miss in the last few minutes (requires CC ≥ 2.1.260) | red; hidden when no recent miss |
+| `miss` | 1 | `miss:tools_changed` | cause of a prompt-cache miss in the last few minutes (requires CC ≥ 2.1.260; Claude Code changelog, 2.1.260) | red; hidden when no recent miss |
 | `cost` | 1 | `~$4.50` | session cost incl. subagents; `~` = CC's estimate | neutral; hidden when zero |
 | `api_ratio` | 1 | `∿ api:74%` | fraction of wall time spent on API calls | neutral |
 | `tokens_in` | 1 | `in:30k` | input tokens in the context window | neutral |
@@ -110,8 +110,8 @@ Colored segments additionally accept threshold keys. Thresholds mark the **lower
 | `peak` | 2 | `peak until 11:00` · `peak in 47m` | weekday Pacific-time window where 5h drains faster | amber; hidden outside window |
 | `model` | 3 | `Sonnet 4.6` | current model name | none |
 | `session_name` | 3 | `My project session` | conversation name from CC | none |
-| `effort` | 3 | `effort:high` | reasoning effort level (requires CC ≥ 2.1.145) | neutral |
-| `thinking` | 3 | `think:on` | thinking mode indicator (requires CC ≥ 2.1.145) | neutral |
+| `effort` | 3 | `effort:high` | reasoning effort level | neutral |
+| `thinking` | 3 | `think:on` | thinking mode indicator | neutral |
 
 All segments default to **on**. Use `--hide` / `--show` (see above) or set `"on": false` in `~/.claude/cc-cream.json` to hide any you don't need.
 
@@ -131,7 +131,7 @@ Segments within the left zone are also separated by ` | `, and the zone sorts by
 
 ## `ctx` — specific keys
 
-- `basis`: `window` (default) colors based on Claude Code's own `used_percentage`, the figure `/context` shows. Since Claude Code 2.1.336 that figure counts against the auto-compact window (near 400K on most current 1M models), or against the full `context_window_size` when auto-compact is off; before 2.1.336 it was always the full window. `ceiling` colors based on `total_input_tokens / ceiling`, so the warning fires at the same absolute token count on any window size.
+- `basis`: `window` (default) colors based on Claude Code's own `used_percentage`, the figure `/context` shows. Since Claude Code 2.1.336 that figure counts against the auto-compact window (near 400K on most current 1M models), or against the full `context_window_size` when auto-compact is off; before 2.1.336 it was always the full window (Claude Code changelog, 2.1.336). `ceiling` colors based on `total_input_tokens / ceiling`, so the warning fires at the same absolute token count on any window size.
 - `ceiling`: token count the `ceiling` basis measures against. Default `200000`.
 - `display`: which % the segment shows; the color always follows `basis`.
   - `basis` (default) shows the % the color uses, so number and color agree.
@@ -140,7 +140,7 @@ Segments within the left zone are also separated by ` | `, and the zone sorts by
 
   `basis` and `window` show the same figure under `basis: "window"`.
 
-Thresholds — default: `amber: 30`, `orange: 40`, `red: 50` (percent consumed). Under `basis: "window"` they apply to `used_percentage`, so since 2.1.336 they track the auto-compact window: on a ~400K window, about 120K, 160K and 200K tokens. With auto-compact off they track the full window.
+Thresholds — default: `amber: 30`, `orange: 40`, `red: 50` (percent consumed). Under `basis: "window"` they apply to `used_percentage`, so since 2.1.336 (Claude Code changelog, 2.1.336) they track the auto-compact window: on a ~400K window, about 120K, 160K and 200K tokens. With auto-compact off they track the full window.
 
 ## `cache` — drop detection
 
@@ -151,13 +151,13 @@ The `cache` segment stays neutral while the hit rate is healthy, but turns **red
 
 ## `ttl` — source and thresholds
 
-With Claude Code ≥ 2.1.251, stdin carries `prompt_cache` and `ttl` reads it: a warm cache counts down to its `expires_at`, colored against its own `ttl` (`5m` or `1h`). When the cache is cold (not warm, or past `expires_at`), the segment reads `ttl:cold`, uncolored, once caching has been seen this session, and hides before that. Without a usable `prompt_cache` (older Claude Code, before the first response, a malformed object, or an `expires_at` more than 65 minutes ahead), `ttl` infers the window from the global `ttl` key and counts down from the last API activity. Set `CC_CREAM_DEBUG=1` to see which source drew the bar: the debug log names the countdown source as `ttlSource=prompt_cache` or `ttlSource=inferred`, and the color band's source as `ttlBand=` (inferred when `prompt_cache.ttl` is neither `5m` nor `1h`).
+With Claude Code ≥ 2.1.251, stdin carries `prompt_cache` (Claude Code changelog, 2.1.251) and `ttl` reads it: a warm cache counts down to its `expires_at`, colored against its own `ttl` (`5m` or `1h`). When the cache is cold (not warm, or past `expires_at`), the segment reads `ttl:cold`, uncolored, once caching has been seen this session, and hides before that. Without a usable `prompt_cache` (older Claude Code, before the first response, a malformed object, or an `expires_at` more than 65 minutes ahead), `ttl` infers the window from the global `ttl` key and counts down from the last API activity. Set `CC_CREAM_DEBUG=1` to see which source drew the bar: the debug log names the countdown source as `ttlSource=prompt_cache` or `ttlSource=inferred`, and the color band's source as `ttlBand=` (inferred when `prompt_cache.ttl` is neither `5m` nor `1h`).
 
 Default: `amber: 50`, `red: 80` (percent of the TTL consumed).
 
 ## `miss` — cache-miss cause
 
-Requires Claude Code ≥ 2.1.260. After a prompt-cache miss, `miss` shows what Claude Code says caused it, in red, with several causes joined by `+` (`miss:tools_changed+system_prompt_changed`). When Claude Code found no cause it reads `miss:?`. It hides once the miss is older than `window` minutes, and whenever `prompt_cache` is absent.
+Requires Claude Code ≥ 2.1.260 (Claude Code changelog, 2.1.260). After a prompt-cache miss, `miss` shows what Claude Code says caused it, in red, with several causes joined by `+` (`miss:tools_changed+system_prompt_changed`). When Claude Code found no cause it reads `miss:?`. It hides once the miss is older than `window` minutes, and whenever `prompt_cache` is absent.
 
 - `window`: minutes a miss stays shown. Default `5`.
 
