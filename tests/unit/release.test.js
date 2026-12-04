@@ -1,10 +1,10 @@
-// scripts/release.mjs pure helpers: nextVersion(), rollChangelog() and
-// setJsonVersion(). The git/commit/tag orchestration is in
+// scripts/release.mjs pure helpers: nextVersion(), rollChangelog(),
+// setJsonVersion() and setCffVersion(). The git/commit/tag orchestration is in
 // release-sandbox.test.js.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextVersion, rollChangelog, setJsonVersion } from '../../scripts/release.mjs';
+import { nextVersion, rollChangelog, setCffVersion, setJsonVersion } from '../../scripts/release.mjs';
 
 for (const [bump, expected] of [['patch', '0.2.1'], ['minor', '0.3.0'], ['major', '1.0.0'], ['4.5.6', '4.5.6']]) {
   test(`nextVersion bumps 0.2.0 by "${bump}" to ${expected}`, () => {
@@ -78,4 +78,34 @@ test('CREAM-rkxwseym: setJsonVersion changes only the version value, preserving 
 
 test('CREAM-rkxwseym: setJsonVersion refuses a document with no version field', () => {
   assert.throws(() => setJsonVersion('{ "name": "cc-cream" }', '0.3.0'), /No "version" field/);
+});
+
+const CFF = `cff-version: 1.2.0
+title: "cc-cream"
+version: 0.2.0
+date-released: "2026-05-30"
+references:
+  - type: software
+    version: 9.9.9
+    date-released: "2020-01-01"
+`;
+
+test('CREAM-uubecjqz: setCffVersion sets the top-level version and date-released, nothing else', () => {
+  const out = setCffVersion(CFF, '0.3.0', '2026-06-01');
+  assert.equal(out, CFF.replace('version: 0.2.0', 'version: 0.3.0').replace('"2026-05-30"', '"2026-06-01"'));
+  assert.ok(out.includes('    version: 9.9.9\n    date-released: "2020-01-01"'), `nested keys must be untouched, got:\n${out}`);
+});
+
+test('CREAM-uubecjqz: setCffVersion keeps quoting and trailing comments', () => {
+  const quoted = 'cff-version: 1.2.0\nversion: "0.2.0" # last release\ndate-released: 2026-05-30 # tagged\n';
+  assert.equal(setCffVersion(quoted, '0.3.0', '2026-06-01'),
+    'cff-version: 1.2.0\nversion: "0.3.0" # last release\ndate-released: 2026-06-01 # tagged\n');
+  const single = "version: '0.2.0'\ndate-released: '2026-05-30'\n";
+  assert.equal(setCffVersion(single, '0.3.0', '2026-06-01'), "version: '0.3.0'\ndate-released: '2026-06-01'\n");
+});
+
+test('CREAM-uubecjqz: setCffVersion refuses a file with no top-level version or date-released', () => {
+  assert.throws(() => setCffVersion('title: x\nreferences:\n  - version: 1.0.0\ndate-released: "2026-05-30"\n', '0.3.0', '2026-06-01'),
+    /No top-level "version:"/);
+  assert.throws(() => setCffVersion('title: x\nversion: 0.2.0\n', '0.3.0', '2026-06-01'), /No top-level "date-released:"/);
 });
