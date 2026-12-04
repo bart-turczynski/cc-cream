@@ -18,6 +18,9 @@ All notable changes to cc-cream are documented here. Format follows
 
 ### Changed
 
+- **CI `test`, `coverage` and `sync-catalogue` run on the local runner.** They
+  are tagged `local-docker`, so they stop spending the namespace's shared-runner
+  minutes. `publish` stays on the hosted runner for npm trusted publishing.
 - **`features/` is frozen; new tests are plain `node:test` code.** Agents write
   every test and nobody reads the Gherkin, so `AGENTS.md`, `ARCHITECTURE.md` and
   `CONTRIBUTING.md` no longer ask for a `.feature` file per slice: new tests go
