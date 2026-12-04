@@ -33,6 +33,9 @@ function sandboxRepo(t, version) {
   fs.writeFileSync(path.join(dir, 'plugin', '.claude-plugin', 'plugin.json'), `{\n  "name": "cc-cream",\n  "version": "${version}"\n}\n`);
   fs.writeFileSync(path.join(dir, 'CHANGELOG.md'),
     `# Changelog\n\n## [Unreleased]\n\n### Fixed\n- A real fix.\n\n## [${version}] — 2026-05-30\n\n### Added\n- Older stuff.\n`);
+  fs.writeFileSync(path.join(dir, '.zenodo.json'), `{\n  "upload_type": "software",\n  "version": "${version}"\n}\n`);
+  fs.writeFileSync(path.join(dir, 'CITATION.cff'),
+    `cff-version: 1.2.0\ntitle: "cc-cream"\nversion: ${version}\ndate-released: "2026-05-30"\nauthors:\n  - family-names: Test\n`);
   git(dir, 'init', '-q');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
@@ -68,6 +71,16 @@ test('CREAM-rkxwseym: a dry run bumps all three version locations in lockstep an
   assert.equal(changelog.match(/^##\s*\[(\d+\.\d+\.\d+)\]/m)?.[1], '0.2.1');
   assert.equal(git(dir, 'log', '-1', '--format=%s'), 'Release v0.2.1');
   assert.equal(git(dir, 'cat-file', '-t', 'v0.2.1'), 'tag', 'v0.2.1 must be an annotated tag object');
+});
+
+test('CREAM-uubecjqz: a dry run leaves the citation metadata at the previous release', (t) => {
+  const dir = sandboxRepo(t, '0.2.0');
+  const r = release(dir, 'patch --skip-tests');
+  assert.equal(r.exit, 0, r.errs.join('\n'));
+  assert.equal(readVersion(dir, '.zenodo.json'), '0.2.0');
+  const cff = fs.readFileSync(path.join(dir, 'CITATION.cff'), 'utf8');
+  assert.match(cff, /^version: 0\.2\.0$/m);
+  assert.match(cff, /^date-released: "2026-05-30"$/m);
 });
 
 test('CREAM-rkxwseym: the publish path runs the test gate, commits, tags, and pushes', (t) => {
