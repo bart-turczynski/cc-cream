@@ -4,6 +4,7 @@ type: software
 title: "cc-cream: A Status Line for Claude Code that Shows Cache Health, Context Fill and Rate Limits"
 version: 0.6.0
 date-released: "2026-12-04"
+doi: 10.5281/zenodo.24837520
 abstract: >-
   A Node.js status-line tool for the Claude Code CLI. It reads the JSON Claude
   Code passes on standard input and prints a colored bar of up to three rows
@@ -20,6 +21,13 @@ authors:
 repository-code: "https://gitlab.com/bart-turczynski/cc-cream"
 url: "https://gitlab.com/bart-turczynski/cc-cream"
 license: MIT
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24837520
+    description: "Concept DOI (all versions; resolves to the latest release)"
+  - type: doi
+    value: 10.5281/zenodo.24837521
+    description: "Version DOI for cc-cream 0.6.0"
 keywords:
   - Claude Code
   - status line

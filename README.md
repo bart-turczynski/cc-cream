@@ -7,6 +7,7 @@
 [![Snyk security](https://snyk.io/test/npm/cc-cream/badge.svg)](https://security.snyk.io/package/npm/cc-cream)
 [![install size](https://img.shields.io/bundlephobia/minzip/cc-cream)](https://bundlephobia.com/package/cc-cream)
 [![License: MIT](https://img.shields.io/npm/l/cc-cream)](https://gitlab.com/bart-turczynski/cc-cream/-/blob/main/LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24837520.svg)](https://doi.org/10.5281/zenodo.24837520)
 
 **The status bar Claude Code should have shipped with.**
 
@@ -184,6 +185,15 @@ Each render appends a diagnostic line to `~/.claude/cc-cream-debug.log` (overrid
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The runtime uses only Node built-ins — no runtime dependencies.
+
+## Citation
+
+Each release is archived on Zenodo. Cite the concept DOI
+[10.5281/zenodo.24837520](https://doi.org/10.5281/zenodo.24837520) to
+refer to cc-cream in general; it always resolves to the latest release.
+Use the version-specific DOI shown on the [Zenodo
+record](https://doi.org/10.5281/zenodo.24837520) for a particular release,
+or see [`CITATION.cff`](https://gitlab.com/bart-turczynski/cc-cream/-/blob/main/CITATION.cff).
 
 ## License
 

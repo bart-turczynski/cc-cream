@@ -6,6 +6,12 @@ All notable changes to cc-cream are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Zenodo DOIs.** Releases are archived on Zenodo from 0.6.0. README and
+  `CITATION.cff` carry the concept DOI 10.5281/zenodo.24837520 (all versions)
+  and the 0.6.0 version DOI 10.5281/zenodo.24837521.
+
 ## [0.6.0] — 2026-12-04
 
 ### Added
