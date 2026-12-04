@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "cc-cream: A Status Line for Claude Code that Shows Cache Health, Context Fill and Rate Limits"
+version: 0.5.4
+date-released: "2026-09-05"
+abstract: >-
+  A Node.js status-line tool for the Claude Code CLI. It reads the JSON Claude
+  Code passes on standard input and prints a colored bar of up to three rows
+  that the model never sees, so it costs no tokens. The bar shows cache hit
+  rate and cache time-to-live, context-window fill, session cost, the 5-hour
+  and 7-day rate-limit budgets with reset countdowns and a burn-rate
+  projection, peak hours, and the model and session name. It uses Node
+  built-ins only, with no runtime dependencies, and ships as an npm package
+  and a Claude Code plugin.
+authors:
+  - family-names: Turczynski
+    given-names: Bart
+    orcid: "https://orcid.org/0000-0002-8788-7980"
+repository-code: "https://gitlab.com/bart-turczynski/cc-cream"
+url: "https://gitlab.com/bart-turczynski/cc-cream"
+license: MIT
+keywords:
+  - Claude Code
+  - status line
+  - prompt caching
+  - context window
+  - rate limits
+  - token usage
+  - monitoring
+  - CLI
+  - Node.js

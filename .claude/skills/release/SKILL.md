@@ -27,9 +27,10 @@ tag; a local publish carries no provenance, and the account's 2FA passkey blocks
 undone, and npm refuses to republish a version. Stop for explicit approval before it. Everything
 before it is local and discardable.
 
-Do not hand-edit the version in `package.json`, `plugin/.claude-plugin/plugin.json`, or the CHANGELOG
-heading. The CI gate (`features/25-publish-and-submit.feature`) fails on any drift between the three;
-the script is what keeps them in lockstep.
+Do not hand-edit the version in `package.json`, `plugin/.claude-plugin/plugin.json`, the CHANGELOG
+heading, `.zenodo.json`, or `CITATION.cff`. The CI gate fails on any drift between the five
+(`features/25-publish-and-submit.feature` for the first three, `citation:check` in `pretest` for the
+citation files); the script is what keeps them in lockstep.
 
 ## 1. Preflight
 
@@ -54,14 +55,15 @@ Pick the bump from what is under `[Unreleased]`: breaking change → `major`, ne
 pnpm run release minor   # or patch / major / an explicit X.Y.Z
 ```
 
-One command bumps `package.json`, `plugin/.claude-plugin/plugin.json` and the CHANGELOG in lockstep,
-rolls `[Unreleased]` into a dated `## [x.y.z]` section, runs `pnpm test` as the gate, then commits
-`Release vX.Y.Z` and writes an **annotated** tag. Nothing is pushed.
+One command bumps `package.json`, `plugin/.claude-plugin/plugin.json`, the CHANGELOG, `.zenodo.json`
+and `CITATION.cff` (`version:` and `date-released:`) in lockstep, rolls `[Unreleased]` into a dated
+`## [x.y.z]` section, runs `pnpm test` as the gate, then commits `Release vX.Y.Z` and writes an
+**annotated** tag. Nothing is pushed.
 
 If the gate fails the tree is already bumped. Fix the failure and re-run, or back out completely:
 
 ```bash
-git checkout -- package.json plugin/.claude-plugin/plugin.json CHANGELOG.md
+git checkout -- package.json plugin/.claude-plugin/plugin.json CHANGELOG.md .zenodo.json CITATION.cff
 ```
 
 ## 3. Review, then push

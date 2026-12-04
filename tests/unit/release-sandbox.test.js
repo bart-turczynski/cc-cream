@@ -22,8 +22,8 @@ function git(cwd, ...args) {
   return r.stdout.trim();
 }
 
-// A committed repo on `main` carrying the three version locations at `version`
-// and one entry under [Unreleased].
+// A committed repo on `main` carrying every version location at `version`
+// (citation metadata included) and one entry under [Unreleased].
 function sandboxRepo(t, version) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-cream-release-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
@@ -33,6 +33,9 @@ function sandboxRepo(t, version) {
   fs.writeFileSync(path.join(dir, 'plugin', '.claude-plugin', 'plugin.json'), `{\n  "name": "cc-cream",\n  "version": "${version}"\n}\n`);
   fs.writeFileSync(path.join(dir, 'CHANGELOG.md'),
     `# Changelog\n\n## [Unreleased]\n\n### Fixed\n- A real fix.\n\n## [${version}] — 2026-05-30\n\n### Added\n- Older stuff.\n`);
+  fs.writeFileSync(path.join(dir, '.zenodo.json'), `{\n  "upload_type": "software",\n  "version": "${version}"\n}\n`);
+  fs.writeFileSync(path.join(dir, 'CITATION.cff'),
+    `cff-version: 1.2.0\ntitle: "cc-cream"\nversion: ${version}\ndate-released: "2026-05-30"\nauthors:\n  - family-names: Test\n`);
   git(dir, 'init', '-q');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
@@ -70,13 +73,36 @@ test('CREAM-rkxwseym: a dry run bumps all three version locations in lockstep an
   assert.equal(git(dir, 'cat-file', '-t', 'v0.2.1'), 'tag', 'v0.2.1 must be an annotated tag object');
 });
 
+test('CREAM-uubecjqz: a dry run bumps the citation metadata in lockstep and commits it', (t) => {
+  const dir = sandboxRepo(t, '0.2.0');
+  const r = release(dir, 'patch --skip-tests');
+  assert.equal(r.exit, 0, r.errs.join('\n'));
+  assert.equal(readVersion(dir, '.zenodo.json'), '0.2.1');
+  const cff = fs.readFileSync(path.join(dir, 'CITATION.cff'), 'utf8');
+  assert.match(cff, /^version: 0\.2\.1$/m);
+  const changelog = fs.readFileSync(path.join(dir, 'CHANGELOG.md'), 'utf8');
+  const date = changelog.match(/^## \[0\.2\.1\] — (\d{4}-\d{2}-\d{2})$/m)?.[1];
+  assert.ok(date, `expected a dated 0.2.1 heading, got:\n${changelog}`);
+  assert.match(cff, new RegExp(`^date-released: "${date}"$`, 'm'));
+  assert.equal(git(dir, 'status', '--porcelain'), '', 'the release commit must carry both citation files');
+});
+
+test('CREAM-uubecjqz: a missing CITATION.cff stops the release before any file is bumped', (t) => {
+  const dir = sandboxRepo(t, '0.2.0');
+  git(dir, 'rm', '-q', 'CITATION.cff');
+  git(dir, 'commit', '-q', '-m', 'drop citation');
+  assert.throws(() => release(dir, 'patch --skip-tests'), /CITATION\.cff/);
+  assert.equal(readVersion(dir, 'package.json'), '0.2.0');
+  assert.equal(readVersion(dir, '.zenodo.json'), '0.2.0');
+});
+
 test('CREAM-rkxwseym: the publish path runs the test gate, commits, tags, and pushes', (t) => {
   const dir = sandboxRepo(t, '0.2.0');
   const r = release(dir, 'patch --publish', { record: true });
   assert.equal(r.exit, 0, r.errs.join('\n'));
   for (const cmd of [
     'pnpm test',
-    'git add package.json plugin/.claude-plugin/plugin.json CHANGELOG.md',
+    'git add package.json plugin/.claude-plugin/plugin.json CHANGELOG.md .zenodo.json CITATION.cff',
     'git commit -m Release v0.2.1',
     'git tag -a v0.2.1 -m Release v0.2.1',
     'git push --follow-tags',

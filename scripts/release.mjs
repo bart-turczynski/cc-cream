@@ -2,7 +2,8 @@
 // One-command release. Every prior release hand-synced three version locations
 // (package.json, .claude-plugin/plugin.json, and the CHANGELOG's first
 // `## [x.y.z]` heading) and the CI gate punished any drift. This script bumps
-// all three in lockstep, rolls the CHANGELOG's `[Unreleased]` section into a
+// them in lockstep, along with the citation metadata (.zenodo.json `version`,
+// CITATION.cff `version:` and `date-released:`), rolls the CHANGELOG's `[Unreleased]` section into a
 // dated version section (leaving a fresh empty `[Unreleased]`), gates on the
 // test suite, then commits + tags. With --publish it also pushes the tag, which
 // is what triggers the OIDC npm publish on GitLab CI.
@@ -45,10 +46,31 @@ export function rollChangelog(text, version, date) {
 // Replace only the top-level "version" value, preserving the file's existing
 // formatting — a full JSON.parse/stringify round-trip would reformat unrelated
 // parts (e.g. expand a one-line keywords array), churning the release commit.
-export function setJsonVersion(text, version) {
+export function setJsonVersion(text, version, file = 'the manifest') {
   const next = text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
-  if (next === text) throw new Error('No "version" field to update.');
+  if (next === text) throw new Error(`No "version" field in ${file} to update.`);
   return next;
+}
+
+// CITATION.cff: replace the top-level `version:` and `date-released:` scalars
+// (column 0 only, so a nested `version:` under another key is left alone),
+// keeping any trailing comment. Line edits rather than a YAML round-trip, for
+// the same no-churn reason as setJsonVersion and because Node has no YAML.
+// The whole line must match — key, one quoted or plain value, optional
+// ` # comment` — so an empty or comment-only value throws instead of being
+// skipped, and a plain value is replaced whole (YAML only starts a comment at
+// a `#` after whitespace, so `1.2.3#x` is one value).
+export function setCffVersion(text, version, date) {
+  const scalar = (key, value) => (src) => {
+    if (!new RegExp(`^${key}:`, 'm').test(src)) throw new Error(`No top-level "${key}:" in CITATION.cff to update.`);
+    const line = new RegExp(`^(${key}:[ \\t]*)("[^"\\n]*"|'[^'\\n]*'|[^\\s"'#]\\S*)((?:[ \\t]+#.*)?[ \\t]*)$`, 'm');
+    if (!line.test(src)) throw new Error(`Top-level "${key}:" in CITATION.cff has no value to update.`);
+    return src.replace(line, (_m, head, old, tail) => {
+      const q = /^["']/.test(old) ? old[0] : '';
+      return `${head}${q}${value}${q}${tail}`;
+    });
+  };
+  return scalar('date-released', date)(scalar('version', version)(text));
 }
 
 // Real collaborators are built from a repo root so the orchestration can be
@@ -71,7 +93,7 @@ function makeRun(root) {
 
 // The orchestration. Every side-effecting collaborator (git query, command
 // runner, loggers) is injectable so the whole flow — preflight refusals, the
-// three-file bump, the test gate, commit/tag, and the publish path — can be
+// lockstep bump, the test gate, commit/tag, and the publish path — can be
 // driven against a sandbox repo in tests without shelling out to a real remote.
 // Returns a process exit code (0 = success). Pure helpers still throw; that
 // propagates exactly as before (Node prints the stack and exits non-zero).
@@ -111,17 +133,24 @@ export function runRelease({
 
   log(`Releasing ${current} → ${version} (${tag}, ${date})`);
 
-  // Bump every version location in lockstep.
-  const pkgFile = at('package.json');
-  fs.writeFileSync(pkgFile, setJsonVersion(fs.readFileSync(pkgFile, 'utf8'), version));
-  const pluginFile = at('plugin', '.claude-plugin', 'plugin.json');
-  fs.writeFileSync(pluginFile, setJsonVersion(fs.readFileSync(pluginFile, 'utf8'), version));
-  fs.writeFileSync(at('CHANGELOG.md'), rolled);
+  // Bump every version location in lockstep. The citation metadata is among
+  // them: the citation check in `pretest` fails unless .zenodo.json and
+  // CITATION.cff name the package.json version. Every new text is computed
+  // before the first write, so a file that can't be bumped leaves none bumped.
+  const read = (...segs) => fs.readFileSync(at(...segs), 'utf8');
+  const bumped = [
+    ['package.json', setJsonVersion(read('package.json'), version, 'package.json')],
+    ['plugin/.claude-plugin/plugin.json', setJsonVersion(read('plugin', '.claude-plugin', 'plugin.json'), version, 'plugin/.claude-plugin/plugin.json')],
+    ['CHANGELOG.md', rolled],
+    ['.zenodo.json', setJsonVersion(read('.zenodo.json'), version, '.zenodo.json')],
+    ['CITATION.cff', setCffVersion(read('CITATION.cff'), version, date)],
+  ];
+  for (const [file, text] of bumped) fs.writeFileSync(at(file), text);
 
   // Gate, then commit + tag — staging ONLY the bump files, never a stray
   // untracked file that happens to be lying around.
   if (!skipTests) run('pnpm', 'test');
-  run('git', 'add', 'package.json', 'plugin/.claude-plugin/plugin.json', 'CHANGELOG.md');
+  run('git', 'add', ...bumped.map(([file]) => file));
   run('git', 'commit', '-m', `Release ${tag}`);
   // Annotated (not lightweight) so `git push --follow-tags` actually pushes it —
   // a lightweight tag is silently skipped, which strands the tag locally and means
