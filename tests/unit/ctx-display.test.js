@@ -50,6 +50,50 @@ test('CREAM-lhbsbdur: --check-config and --set still reject an unknown display v
   assert.deepEqual(checkConfig(ctxCfg({ display: 'window' })), []);
 });
 
+test('CREAM-lhbsbdur: --check-config and --set accept display "full"', () => {
+  assert.deepEqual(checkConfig(ctxCfg({ display: 'full' })), []);
+  assert.deepEqual(normalizeConfigField('ctx.display', 'full'), { ok: true, value: 'full' });
+  assert.equal(loadConfig(JSON.stringify(ctxCfg({ display: 'full' }))).segments.ctx.display, 'full');
+});
+
+test('CREAM-lhbsbdur: display "full" shows total/size and still colors on the window basis', () => {
+  assert.deepEqual(ctx(cw(), ctxCfg({ display: 'full' })), { text: 'ctx:16% [160k]', color: 'orange' });
+});
+
+test('CREAM-lhbsbdur: display "full" with basis "ceiling" colors on the ceiling', () => {
+  assert.deepEqual(ctx(cw(), ctxCfg({ basis: 'ceiling', ceiling: 200000, display: 'full' })),
+    { text: 'ctx:16% [160k]', color: 'red' });
+});
+
+test('CREAM-lhbsbdur: display "full" rounds total*100/size', () => {
+  // 1234 / 200000 = 0.617% -> 1; 101000 / 200000 = 50.5% -> 51.
+  assert.equal(ctx(cw({ total_input_tokens: 1234, context_window_size: 200000 }), ctxCfg({ display: 'full' })).text, 'ctx:1% [1k]');
+  assert.equal(ctx(cw({ total_input_tokens: 101000, context_window_size: 200000 }), ctxCfg({ display: 'full' })).text, 'ctx:51% [101k]');
+});
+
+test('CREAM-lhbsbdur: display "full" falls back to used_percentage when the ratio is unavailable', () => {
+  const full = ctxCfg({ display: 'full' });
+  assert.deepEqual(ctx(cw({ context_window_size: 0 }), full), { text: 'ctx:40% [160k]', color: 'orange' });
+  assert.deepEqual(ctx(cw({ context_window_size: undefined }), full), { text: 'ctx:40% [160k]', color: 'orange' });
+  assert.deepEqual(ctx(cw({ context_window_size: '1000000' }), full), { text: 'ctx:40% [160k]', color: 'orange' });
+  assert.deepEqual(ctx(cw({ context_window_size: -1 }), full), { text: 'ctx:40% [160k]', color: 'orange' });
+  assert.deepEqual(ctx(cw({ total_input_tokens: undefined }), full), { text: 'ctx:40%', color: 'orange' });
+});
+
+test('CREAM-lhbsbdur: display "full" never uses the current_usage magnitude fallback', () => {
+  const usage = { input_tokens: 100000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+  assert.deepEqual(ctx(cw({ total_input_tokens: undefined, current_usage: usage }), ctxCfg({ display: 'full' })),
+    { text: 'ctx:40% [100k]', color: 'orange' });
+});
+
+test('CREAM-lhbsbdur: display "full" hides ctx when used_percentage is missing', () => {
+  assert.equal(ctx(cw({ used_percentage: undefined }), ctxCfg({ display: 'full' })), null);
+});
+
+test('CREAM-lhbsbdur: display "full" honours percentage remaining', () => {
+  assert.deepEqual(ctx(cw(), ctxCfg({ display: 'full' }, { percentage: 'remaining' })), { text: 'ctx:84% [160k]', color: 'orange' });
+});
+
 test('CREAM-lhbsbdur: ctx hides without a numeric used_percentage', () => {
   assert.equal(ctx(cw({ used_percentage: undefined })), null);
   assert.equal(ctx(cw({ used_percentage: null })), null);

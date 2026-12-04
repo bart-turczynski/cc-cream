@@ -16,11 +16,15 @@
 const REGISTRY = [
   { id: 'model', zone: null, defaults: { on: true, row: 3, order: 0.5 } },
   // `basis` picks the fullness reference the color (and, by default, the
-  // shown %) measures against: 'window' = used_percentage of the real window
-  // (no-regression default); 'ceiling' = total_input_tokens / `ceiling`, so
-  // the warning fires at a fixed absolute size on any window. `display`
-  // governs the shown %: 'basis' tracks the coloring basis (number and color
-  // agree), 'window' pins it to CC's window figure regardless (PRD §4.4).
+  // shown %) measures against: 'window' = Claude Code's own used_percentage,
+  // the figure /context shows (since 2.1.336 measured against the auto-compact
+  // window, or the full window when auto-compact is off); 'ceiling' =
+  // total_input_tokens / `ceiling`, so the warning fires at a fixed absolute
+  // size on any window. `display` governs the shown %: 'basis' tracks the
+  // coloring basis (number and color agree), 'window' pins it to
+  // used_percentage regardless, 'full' shows total_input_tokens /
+  // context_window_size, the whole window, falling back to used_percentage
+  // (PRD §4.4).
   { id: 'ctx', zone: 0, defaults: { on: true, row: 1, order: 2, amber: 30, orange: 40, red: 50, basis: 'window', ceiling: 200000, display: 'basis' } },
   { id: 'cache', zone: 0, defaults: { on: true, row: 1, order: 3, drop: 20, drop_recover: 80 } },
   { id: 'ttl', zone: 0, defaults: { on: true, row: 1, order: 4, amber: 50, red: 80 } },

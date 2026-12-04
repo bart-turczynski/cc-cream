@@ -13,6 +13,16 @@ function magnitudeTokens(cw) {
   return undefined;
 }
 
+// Fullness of the whole window. Since Claude Code 2.1.336 used_percentage counts
+// against the auto-compact window instead; its changelog names this ratio as the
+// full-window figure. Undefined unless both fields are positive numbers.
+function fullWindowPct(cw) {
+  const total = cw.total_input_tokens;
+  const size = cw.context_window_size;
+  if (!isNum(total) || total <= 0 || !isNum(size) || size <= 0) return undefined;
+  return (total * 100) / size;
+}
+
 function segModel(data) {
   const v = data?.model?.display_name;
   if (typeof v !== 'string' || v === '') return null;
@@ -34,7 +44,8 @@ function segCtx(data, cfg) {
     colorPct = ceilingPct;
   }
 
-  const shownPct = ceilingPct != null && s.display !== 'window' ? ceilingPct : winPct;
+  let shownPct = ceilingPct != null && s.display !== 'window' ? ceilingPct : winPct;
+  if (s.display === 'full') shownPct = fullWindowPct(cw) ?? winPct;
 
   let text = `ctx:${flipPct(Math.round(shownPct), cfg)}%`;
   if (isNum(mag)) text += ` [${fmtNum(mag, cfg.numbers)}]`;

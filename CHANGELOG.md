@@ -15,8 +15,18 @@ All notable changes to cc-cream are documented here. Format follows
   version differs from `package.json`; it needs `python3` on `PATH`.
   `pnpm run release` bumps both files (and `CITATION.cff` `date-released:`)
   with the other version locations and stages them in the release commit.
+- **`ctx.display: "full"`.** Shows `total_input_tokens / context_window_size`,
+  the fill of the whole context window, while the color still follows
+  `ctx.basis`. It falls back to `used_percentage` when either field is missing
+  or not positive. `--set ctx.display=full` and `--check-config` accept it.
 
 ### Changed
+
+- **`ctx` documents Claude Code 2.1.336's `used_percentage`.** Since 2.1.336
+  that figure counts against the auto-compact window, like `/context`. The
+  `window` basis and display keep their names and now mean "Claude Code's own
+  `used_percentage`"; the 30/40/50 thresholds now track the auto-compact
+  window. No default changed.
 
 - **CI `test`, `coverage` and `sync-catalogue` run on the local runner.** They
   are tagged `local-docker`, so they stop spending the namespace's shared-runner
