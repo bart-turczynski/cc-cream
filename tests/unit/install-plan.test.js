@@ -22,6 +22,23 @@ describe('plan() refreshInterval', () => {
     assert.equal(r.settings.statusLine.refreshInterval, 60);
   });
 
+  for (const kept of [1, 1.5, 15]) {
+    test(`CREAM-aajpfnaw: a cc-cream line already on the current command keeps refreshInterval ${kept} (no change)`, () => {
+      const existing = { type: 'command', command: CMD, refreshInterval: kept };
+      const r = plan({ statusLine: existing }, opts);
+      assert.equal(r.changed, false);
+      assert.equal(r.settings.statusLine.refreshInterval, kept);
+    });
+  }
+
+  test('CREAM-aajpfnaw: a cc-cream line with refreshInterval 15 keeps 15 when re-pinned to a new entrypoint', () => {
+    const existing = { type: 'command', command: OLD_CMD, refreshInterval: 15 };
+    const r = plan({ statusLine: existing }, opts);
+    assert.equal(r.changed, true);
+    assert.equal(r.settings.statusLine.command, CMD);
+    assert.equal(r.settings.statusLine.refreshInterval, 15);
+  });
+
   const invalid = [
     ['"x"', 'x'],
     ['0', 0],
