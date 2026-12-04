@@ -80,6 +80,16 @@ test('CREAM-lhbsbdur: display "full" falls back to used_percentage when the rati
   assert.deepEqual(ctx(cw({ total_input_tokens: undefined }), full), { text: 'ctx:40%', color: 'orange' });
 });
 
+test('CREAM-lhbsbdur: display "full" falls back to used_percentage when total_input_tokens is not positive', () => {
+  const full = ctxCfg({ display: 'full' });
+  // The bracket follows magnitudeTokens, which this test leaves alone; only the % is pinned.
+  for (const total of [0, -5]) {
+    const seg = ctx(cw({ total_input_tokens: total }), full);
+    assert.match(seg.text, /^ctx:40%( |$)/);
+    assert.equal(seg.color, 'orange');
+  }
+});
+
 test('CREAM-lhbsbdur: display "full" never uses the current_usage magnitude fallback', () => {
   const usage = { input_tokens: 100000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
   assert.deepEqual(ctx(cw({ total_input_tokens: undefined, current_usage: usage }), ctxCfg({ display: 'full' })),
