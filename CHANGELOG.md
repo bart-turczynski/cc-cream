@@ -19,6 +19,15 @@ All notable changes to cc-cream are documented here. Format follows
   the fill of the whole context window, while the color still follows
   `ctx.basis`. It falls back to `used_percentage` when either field is missing
   or not positive. `--set ctx.display=full` and `--check-config` accept it.
+- **`ttl` reads Claude Code's own cache state, and a new `miss` segment.**
+  With Claude Code 2.1.251 or later, `ttl` counts down to the expiry in
+  stdin's `prompt_cache`, colored against its 5- or 60-minute TTL, and reads
+  `ttl:cold` once the cache has gone cold. `prompt_cache` outranks
+  `FORCE_PROMPT_CACHING_5M` and the `ttl` config pin, which now only steer the
+  inference used on older versions. From 2.1.260, `miss` shows in red why the
+  cache last missed (`miss:tools_changed`, or `miss:?` with no known cause)
+  for `miss.window` minutes (default 5). The debug log names the TTL source
+  (`ttlSource=prompt_cache` or `ttlSource=inferred`).
 
 ### Changed
 

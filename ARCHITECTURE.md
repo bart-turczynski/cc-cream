@@ -54,7 +54,7 @@ Session state must be keyed by `session_id`. Skip state I/O entirely when
 
 ## Segments
 
-Sixteen segments, all configurable via `~/.claude/cc-cream.json`. The segment
+Seventeen segments, all configurable via `~/.claude/cc-cream.json`. The segment
 registry in `defaults.js` defines each one: its defaults, and its row-1 zone,
 from which `ROW1_ZONES` is derived. A segment with no zone that is moved to row 1
 joins the first zone. Adding a segment means a registry entry, its render
@@ -64,7 +64,7 @@ function in `segments.js`, its row in the `CONFIGURATION.md` catalog, the
 for any new config field: without one, `mergeConfig` drops the user's value
 silently.
 
-- **Row 1** — `ctx`, `cache`, `write`, `ttl`, `api_ratio`, `tokens_in`, `tokens_out`, `cost`
+- **Row 1** — `ctx`, `cache`, `write`, `ttl`, `miss`, `api_ratio`, `tokens_in`, `tokens_out`, `cost`
 - **Row 2** — `5h`, `7d`, `burn`, `peak`. Hidden entirely for API users, who have no `rate_limits` in stdin.
 - **Row 3** — `model`, `session_name`, `effort`, `thinking`
 
@@ -72,7 +72,8 @@ Config drives every display decision — on/row/order/thresholds/colors — with
 per-field and whole-file fallback. There is no `width` key and no UI.
 
 Minimum Claude Code is 2.1.132. `effort` and `thinking` additionally need
-2.1.145 and stay hidden below it.
+2.1.145 and stay hidden below it. `ttl` reads stdin's `prompt_cache` from
+2.1.251 and infers the TTL below it; `miss` needs 2.1.260.
 
 ## Diagnostics
 

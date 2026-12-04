@@ -59,6 +59,7 @@ The statusLine refresh interval lives in `settings.json`, not here: set `refresh
     "cache":        { "on": true, "row": 1, "order": 3, "drop": 20, "drop_recover": 80 },
     "write":        { "on": true, "row": 1, "order": 3.5 },
     "ttl":          { "on": true, "row": 1, "order": 4, "amber": 50, "red": 80 },
+    "miss":         { "on": true, "row": 1, "order": 4.5, "window": 5 },
     "cost":         { "on": true, "row": 1, "order": 5 },
     "api_ratio":    { "on": true, "row": 1, "order": 6 },
     "tokens_in":    { "on": true, "row": 1, "order": 7 },
@@ -78,7 +79,7 @@ The statusLine refresh interval lives in `settings.json`, not here: set `refresh
 ## Global keys
 
 - `numbers`: `compact` (e.g. `38k`) or `exact` (`38000`) for token magnitudes.
-- `ttl`: cache time-to-live used to color the `ttl` segment — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available.
+- `ttl`: cache time-to-live used to color the `ttl` segment when Claude Code does not report it — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available. Precedence: stdin's `prompt_cache` (Claude Code ≥ 2.1.251) wins, then `FORCE_PROMPT_CACHING_5M`, then this pin, then `auto`. The env var and the pin only steer the fallback used when `prompt_cache` is absent.
 - `percentage`: `consumed` (default) counts up — `ctx:19%` means 19% of the context is used (see `ctx` below for which window), `5h:67%` means 67% of the 5h budget is gone. `remaining` flips the budget/occupancy segments to count down (`ctx:81%`, `5h:33%`). Only `ctx`, `5h`, and `7d` flip; `cache%` (a hit-rate, not a budget) and `ttl` (a countdown) are unaffected. Thresholds are always expressed in consumed terms regardless of this setting.
 
 ## Per-segment keys
@@ -97,7 +98,8 @@ Colored segments additionally accept threshold keys. Thresholds mark the **lower
 | `ctx` | 1 | `ctx:19% [38k]` | context occupancy as `/context` shows it (auto-compact window on CC ≥ 2.1.336, full window with auto-compact off) + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
 | `cache` | 1 | `cache:95%` | last-turn cache hit rate (reads / total tokens) | neutral; **red** on a sharp drop (see below) |
 | `write` | 1 | `write:4%` | last-turn cache creation rate (new writes / total tokens) | neutral |
-| `ttl` | 1 | `ttl:00:52` | time remaining before cache expires (counts down to 00:00) | `<50%` green · `50–80%` amber · `≥80%` red |
+| `ttl` | 1 | `ttl:52` · `ttl:cold` | minutes left before the prompt cache expires; `cold` once it has | `<50%` green · `50–80%` amber · `≥80%` red; `cold` neutral |
+| `miss` | 1 | `miss:tools_changed` | cause of a prompt-cache miss in the last few minutes (requires CC ≥ 2.1.260) | red; hidden when no recent miss |
 | `cost` | 1 | `~$4.50` | session cost incl. subagents; `~` = CC's estimate | neutral; hidden when zero |
 | `api_ratio` | 1 | `∿ api:74%` | fraction of wall time spent on API calls | neutral |
 | `tokens_in` | 1 | `in:30k` | input tokens in the context window | neutral |
@@ -122,7 +124,7 @@ Row 2 is hidden entirely for API users (no `rate_limits` in stdin). Row 3 suppre
 Row 1 has two zones separated by ` | `:
 
 ```
-[ctx · cache · write · ttl · api_ratio · tokens_in · tokens_out] | [cost]
+[ctx · cache · write · ttl · miss · api_ratio · tokens_in · tokens_out] | [cost]
 ```
 
 Segments within the left zone are also separated by ` | `, and the zone sorts by `order`. A segment set to `row: 1` that no zone names joins the left zone, so it needs no zone entry, and lands there by its `order`. With the default orders, `model`, `thinking`, `effort`, `5h`, `session_name` and `burn` land left of `ctx`, and `7d` and `peak` land right of it. A higher `order` moves a segment further right, but it stays in the left zone, so it never lands right of `cost`.
@@ -147,9 +149,17 @@ The `cache` segment stays neutral while the hit rate is healthy, but turns **red
 - `drop`: percentage-point fall from the previous turn that trips red. Default `20` (95% → 74% trips; 95% → 80% does not).
 - `drop_recover`: once tripped, the segment stays red until the hit rate climbs back to at least this value. Default `80`.
 
-## `ttl` — thresholds
+## `ttl` — source and thresholds
 
-Default: `amber: 50`, `red: 80` (percent of the resolved TTL consumed).
+With Claude Code ≥ 2.1.251, stdin carries `prompt_cache` and `ttl` reads it: a warm cache counts down to its `expires_at`, colored against its own `ttl` (`5m` or `1h`). When the cache is cold (not warm, or past `expires_at`), the segment reads `ttl:cold`, uncolored, once caching has been seen this session, and hides before that. Without `prompt_cache` (older Claude Code, or before the first response), `ttl` infers the window from the global `ttl` key and counts down from the last API activity. Set `CC_CREAM_DEBUG=1` to see which source drew the bar: the debug log names it as `ttlSource=prompt_cache` or `ttlSource=inferred`.
+
+Default: `amber: 50`, `red: 80` (percent of the TTL consumed).
+
+## `miss` — cache-miss cause
+
+Requires Claude Code ≥ 2.1.260. After a prompt-cache miss, `miss` shows what Claude Code says caused it, in red, with several causes joined by `+` (`miss:tools_changed+system_prompt_changed`). When Claude Code found no cause it reads `miss:?`. It hides once the miss is older than `window` minutes, and whenever `prompt_cache` is absent.
+
+- `window`: minutes a miss stays shown. Default `5`.
 
 ## `5h` / `7d` — thresholds
 
