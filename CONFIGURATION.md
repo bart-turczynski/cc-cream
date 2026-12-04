@@ -94,7 +94,7 @@ Colored segments additionally accept threshold keys. Thresholds mark the **lower
 
 | Segment | Row | Example | Meaning | Color |
 |---|---|---|---|---|
-| `ctx` | 1 | `ctx:19% [38k]` | context occupancy as `/context` shows it (auto-compact window, CC ≥ 2.1.336) + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
+| `ctx` | 1 | `ctx:19% [38k]` | context occupancy as `/context` shows it (auto-compact window on CC ≥ 2.1.336, full window with auto-compact off) + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
 | `cache` | 1 | `cache:95%` | last-turn cache hit rate (reads / total tokens) | neutral; **red** on a sharp drop (see below) |
 | `write` | 1 | `write:4%` | last-turn cache creation rate (new writes / total tokens) | neutral |
 | `ttl` | 1 | `ttl:00:52` | time remaining before cache expires (counts down to 00:00) | `<50%` green · `50–80%` amber · `≥80%` red |
@@ -135,10 +135,10 @@ Segments within the left zone are also separated by ` | `, and the zone sorts by
   - `basis` (default) shows the % the color uses, so number and color agree.
   - `window` always shows `used_percentage`; under `basis: "ceiling"` it still colors by the ceiling.
   - `full` shows `round(total_input_tokens × 100 / context_window_size)`, the fill of the whole window. When either field is missing or not a positive number it falls back to `used_percentage`.
-  
+
   `basis` and `window` show the same figure under `basis: "window"`.
 
-Thresholds — default: `amber: 30`, `orange: 40`, `red: 50` (percent consumed). Under `basis: "window"` they apply to `used_percentage`, so since 2.1.336 they track the auto-compact window: on a ~400K window, about 120K, 160K and 200K tokens.
+Thresholds — default: `amber: 30`, `orange: 40`, `red: 50` (percent consumed). Under `basis: "window"` they apply to `used_percentage`, so since 2.1.336 they track the auto-compact window: on a ~400K window, about 120K, 160K and 200K tokens. With auto-compact off they track the full window.
 
 ## `cache` — drop detection
 
