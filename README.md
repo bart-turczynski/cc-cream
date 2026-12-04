@@ -34,13 +34,13 @@ Use `--hide` to remove any segments you don't need: `/cc-cream:setup --hide writ
 
 ## Features
 
-**Cache health.** `cache` shows your hit rate each turn and turns red when it drops sharply — the only signal you'll get that a compaction, a far-back edit, or a large tool result just invalidated your cache prefix. `ttl` counts down to when the cache goes cold, turning amber then red as the window closes, and reads `ttl:cold` once it has. On Claude Code 2.1.251 and later it takes the expiry and the 5-minute or 60-minute TTL straight from Claude Code; on older versions it infers them. From 2.1.260, `miss` names why the cache last missed (`miss:tools_changed`) for a few minutes afterwards.
+**Cache health.** `cache` shows your hit rate each turn and turns red when it drops sharply — the only signal you'll get that a compaction, a far-back edit, or a large tool result just invalidated your cache prefix. `ttl` counts down to when the cache goes cold, turning amber then red as the window closes, and reads `ttl:cold` once it has. On Claude Code 2.1.251 and later it takes the expiry and the 5-minute or 60-minute TTL straight from Claude Code (Claude Code changelog, 2.1.251); on older versions it infers them. From 2.1.260, `miss` names why the cache last missed (`miss:tools_changed`) for a few minutes afterwards (Claude Code changelog, 2.1.260); on older versions it stays hidden.
 
 **Rate-limit budgets.** `5h` and `7d` show how much of your rolling usage is gone and when each window resets. `burn` adds a live projection based on your current pace — useful before committing to a long agent run.
 
 **Peak hours.** Anthropic's rate-limit drain accelerates Mon–Fri during Pacific business hours. The `peak` segment tells you when the current window closes (`peak until 11:00`, in your local time) while you're in it, and counts down to the next one (`peak in 47m`) in the hour before it opens — so you can pace yourself or wait it out. No other Claude Code status tool surfaces this.
 
-**Context window.** `ctx` shows occupancy and input-token magnitude. The % is the one `/context` shows: since Claude Code 2.1.336 it counts against the auto-compact window, not the full window, unless auto-compact is off. Set `ctx.display=full` to show the fill of the whole window instead, or set a fixed-token ceiling so warnings fire at the same absolute count regardless of window size.
+**Context window.** `ctx` shows occupancy and input-token magnitude. The % is the one `/context` shows: since Claude Code 2.1.336 it counts against the auto-compact window, not the full window, unless auto-compact is off (Claude Code changelog, 2.1.336). Set `ctx.display=full` to show the fill of the whole window instead, or set a fixed-token ceiling so warnings fire at the same absolute count regardless of window size.
 
 **Session cost.** Cumulative spend including subagents, as estimated by Claude Code. Hidden when zero.
 
@@ -51,8 +51,7 @@ No network calls, no telemetry, no runtime dependencies — Node built-ins only.
 ## Requirements
 
 - **Node.js** — already present; Claude Code is a Node app.
-- **Claude Code ≥ 2.1.132** (released 2026-05-06). The cache figure requires `context_window.current_usage`, which landed in that release.
-- `effort` and `thinking` segments additionally require **Claude Code ≥ 2.1.145**; they stay hidden on older versions.
+- **Claude Code ≥ 2.1.132** (released 2026-05-06). That release fixed the status line's `context_window` token counts, which until then reported cumulative session totals instead of current context usage, so `ctx` and the token segments read wrong numbers on older versions (Claude Code changelog, 2.1.132).
 
 ## Platform support
 

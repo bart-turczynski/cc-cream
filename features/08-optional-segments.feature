@@ -4,7 +4,7 @@ Feature: Optional segments — effort and thinking
   So that I can watch settings that affect burn and cache
 
   # PRD §4.2. On by default. Null-checked: absent on models/CC versions that don't
-  # provide them (effort/thinking additionally need CC 2.1.145), so they stay hidden
+  # provide them (effort/thinking arrived in CC 2.1.119, below the 2.1.132 minimum), so they stay hidden
   # even when enabled.
 
   Scenario: On by default

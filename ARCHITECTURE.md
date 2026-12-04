@@ -71,9 +71,13 @@ silently.
 Config drives every display decision — on/row/order/thresholds/colors — with
 per-field and whole-file fallback. There is no `width` key and no UI.
 
-Minimum Claude Code is 2.1.132. `effort` and `thinking` additionally need
-2.1.145 and stay hidden below it. `ttl` reads stdin's `prompt_cache` from
-2.1.251 and infers the TTL below it; `miss` needs 2.1.260.
+Minimum Claude Code is 2.1.132, the release that fixed stdin's
+`context_window` token counts reporting cumulative session totals instead of
+current context usage (Claude Code changelog, 2.1.132). `effort.level` and
+`thinking.enabled` arrived earlier (Claude Code changelog, 2.1.119), so they
+need nothing beyond the minimum. `ttl` reads stdin's `prompt_cache` from
+2.1.251 and infers the TTL below it (Claude Code changelog, 2.1.251); `miss`
+needs 2.1.260 and hides below it (Claude Code changelog, 2.1.260).
 
 ## Diagnostics
 
