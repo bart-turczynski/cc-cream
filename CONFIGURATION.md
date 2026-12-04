@@ -79,7 +79,7 @@ The statusLine refresh interval lives in `settings.json`, not here: set `refresh
 ## Global keys
 
 - `numbers`: `compact` (e.g. `38k`) or `exact` (`38000`) for token magnitudes.
-- `ttl`: cache time-to-live used to color the `ttl` segment when Claude Code does not report it — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available. Precedence: stdin's `prompt_cache` (Claude Code ≥ 2.1.251) wins, then `FORCE_PROMPT_CACHING_5M`, then this pin, then `auto`. The env var and the pin only steer the fallback used when `prompt_cache` is absent.
+- `ttl`: cache time-to-live used to color the `ttl` segment when Claude Code does not report it — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available. Precedence: stdin's `prompt_cache` (Claude Code ≥ 2.1.251) wins, then `FORCE_PROMPT_CACHING_5M`, then this pin, then `auto`. The env var and the pin decide the whole countdown when `prompt_cache` is absent (older Claude Code, or before the first response) or unusable (malformed, or an `expires_at` more than 65 minutes ahead), and the color band when `prompt_cache` reports a `ttl` other than `5m` or `1h`.
 - `percentage`: `consumed` (default) counts up — `ctx:19%` means 19% of the context is used (see `ctx` below for which window), `5h:67%` means 67% of the 5h budget is gone. `remaining` flips the budget/occupancy segments to count down (`ctx:81%`, `5h:33%`). Only `ctx`, `5h`, and `7d` flip; `cache%` (a hit-rate, not a budget) and `ttl` (a countdown) are unaffected. Thresholds are always expressed in consumed terms regardless of this setting.
 
 ## Per-segment keys

@@ -23,11 +23,14 @@ All notable changes to cc-cream are documented here. Format follows
   With Claude Code 2.1.251 or later, `ttl` counts down to the expiry in
   stdin's `prompt_cache`, colored against its 5- or 60-minute TTL, and reads
   `ttl:cold` once the cache has gone cold. `prompt_cache` outranks
-  `FORCE_PROMPT_CACHING_5M` and the `ttl` config pin, which now only steer the
-  inference used on older versions. From 2.1.260, `miss` shows in red why the
-  cache last missed (`miss:tools_changed`, or `miss:?` with no known cause)
-  for `miss.window` minutes (default 5). The debug log names the TTL source
-  (`ttlSource=prompt_cache` or `ttlSource=inferred`).
+  `FORCE_PROMPT_CACHING_5M` and the `ttl` config pin, which still decide the
+  countdown when `prompt_cache` is absent (older versions, or before the first
+  response) or unusable (malformed, or expiring more than 65 minutes ahead),
+  and the color band when its `ttl` is neither `5m` nor `1h`. From 2.1.260,
+  `miss` shows in red why the cache last missed (`miss:tools_changed`, or
+  `miss:?` with no known cause) for `miss.window` minutes (default 5). The
+  debug log names where the countdown and its band came from
+  (`ttlSource=` and `ttlBand=`, each `prompt_cache` or `inferred`).
 
 ### Changed
 
