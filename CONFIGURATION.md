@@ -125,7 +125,7 @@ Row 1 has two zones separated by ` | `:
 [ctx · cache · write · ttl · api_ratio · tokens_in · tokens_out] | [cost]
 ```
 
-Segments within zone 1 are also separated by ` | `, and the zone sorts by `order`. A segment set to `row: 1` that no zone names joins zone 1, so it needs no zone entry; a low `order` puts it left of `ctx`.
+Segments within zone 1 are also separated by ` | `, and the zone sorts by `order`. A segment set to `row: 1` that no zone names joins zone 1, so it needs no zone entry, and lands there by its `order`. With the default orders, `model`, `thinking`, `effort`, `5h`, `session_name` and `burn` land left of `ctx`, and `7d` and `peak` land right of it. A higher `order` moves a segment further right, but it stays in zone 1, so it never lands right of `cost`.
 
 ## `ctx` — specific keys
 
