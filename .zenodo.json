@@ -1,7 +1,7 @@
 {
   "upload_type": "software",
   "title": "cc-cream: A Status Line for Claude Code that Shows Cache Health, Context Fill and Rate Limits",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "language": "eng",
   "access_right": "open",
   "license": "MIT",

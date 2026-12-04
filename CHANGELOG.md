@@ -6,6 +6,8 @@ All notable changes to cc-cream are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-04
+
 ### Added
 
 - **Citation metadata, checked by the gate.** `.zenodo.json` and

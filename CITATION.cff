@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "cc-cream: A Status Line for Claude Code that Shows Cache Health, Context Fill and Rate Limits"
-version: 0.5.4
-date-released: "2026-09-05"
+version: 0.6.0
+date-released: "2026-12-04"
 abstract: >-
   A Node.js status-line tool for the Claude Code CLI. It reads the JSON Claude
   Code passes on standard input and prints a colored bar of up to three rows
