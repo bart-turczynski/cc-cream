@@ -79,7 +79,7 @@ The statusLine refresh interval lives in `settings.json`, not here: set `refresh
 
 - `numbers`: `compact` (e.g. `38k`) or `exact` (`38000`) for token magnitudes.
 - `ttl`: cache time-to-live used to color the `ttl` segment — `auto` (recommended), `60`, or `5` minutes. `auto` infers from rate-limit data when available.
-- `percentage`: `consumed` (default) counts up — `ctx:19%` means 19% of the window is used, `5h:67%` means 67% of the 5h budget is gone. `remaining` flips the budget/occupancy segments to count down (`ctx:81%`, `5h:33%`). Only `ctx`, `5h`, and `7d` flip; `cache%` (a hit-rate, not a budget) and `ttl` (a countdown) are unaffected. Thresholds are always expressed in consumed terms regardless of this setting.
+- `percentage`: `consumed` (default) counts up — `ctx:19%` means 19% of the context is used (see `ctx` below for which window), `5h:67%` means 67% of the 5h budget is gone. `remaining` flips the budget/occupancy segments to count down (`ctx:81%`, `5h:33%`). Only `ctx`, `5h`, and `7d` flip; `cache%` (a hit-rate, not a budget) and `ttl` (a countdown) are unaffected. Thresholds are always expressed in consumed terms regardless of this setting.
 
 ## Per-segment keys
 
@@ -94,7 +94,7 @@ Colored segments additionally accept threshold keys. Thresholds mark the **lower
 
 | Segment | Row | Example | Meaning | Color |
 |---|---|---|---|---|
-| `ctx` | 1 | `ctx:19% [38k]` | context-window occupancy + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
+| `ctx` | 1 | `ctx:19% [38k]` | context occupancy as `/context` shows it (auto-compact window on CC ≥ 2.1.336, full window with auto-compact off) + input-token magnitude | `<30` green · `30–40` amber · `40–50` orange · `≥50` red |
 | `cache` | 1 | `cache:95%` | last-turn cache hit rate (reads / total tokens) | neutral; **red** on a sharp drop (see below) |
 | `write` | 1 | `write:4%` | last-turn cache creation rate (new writes / total tokens) | neutral |
 | `ttl` | 1 | `ttl:00:52` | time remaining before cache expires (counts down to 00:00) | `<50%` green · `50–80%` amber · `≥80%` red |
@@ -129,11 +129,16 @@ Segments within the left zone are also separated by ` | `, and the zone sorts by
 
 ## `ctx` — specific keys
 
-- `basis`: `window` (default) colors based on `used_percentage` of the real context window. `ceiling` colors based on `total_input_tokens / ceiling`, so the warning fires at the same absolute token count on any window size. On a 1M-context model the window basis stays green well past where quality degrades — set `ceiling` if you want an early warning that doesn't scale with the window.
+- `basis`: `window` (default) colors based on Claude Code's own `used_percentage`, the figure `/context` shows. Since Claude Code 2.1.336 that figure counts against the auto-compact window (near 400K on most current 1M models), or against the full `context_window_size` when auto-compact is off; before 2.1.336 it was always the full window. `ceiling` colors based on `total_input_tokens / ceiling`, so the warning fires at the same absolute token count on any window size.
 - `ceiling`: token count the `ceiling` basis measures against. Default `200000`.
-- `display`: with `basis: "ceiling"`, `basis` (default) shows the % toward the ceiling so number and color agree; `window` pins it to CC's window figure but still colors by the ceiling. No effect under `basis: "window"`.
+- `display`: which % the segment shows; the color always follows `basis`.
+  - `basis` (default) shows the % the color uses, so number and color agree.
+  - `window` always shows `used_percentage`; under `basis: "ceiling"` it still colors by the ceiling.
+  - `full` shows `round(total_input_tokens × 100 / context_window_size)`, the fill of the whole window. When either field is missing or not a positive number it falls back to `used_percentage`.
 
-Thresholds — default: `amber: 30`, `orange: 40`, `red: 50` (percent consumed).
+  `basis` and `window` show the same figure under `basis: "window"`.
+
+Thresholds — default: `amber: 30`, `orange: 40`, `red: 50` (percent consumed). Under `basis: "window"` they apply to `used_percentage`, so since 2.1.336 they track the auto-compact window: on a ~400K window, about 120K, 160K and 200K tokens. With auto-compact off they track the full window.
 
 ## `cache` — drop detection
 

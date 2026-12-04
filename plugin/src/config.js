@@ -11,7 +11,7 @@ const boolOr = (v, d) => (typeof v === 'boolean' ? v : d);
 const rowOr = (v, d) => (v === 1 || v === 2 || v === 3 ? v : d);
 const posOr = (v, d) => (isNum(v) && v > 0 ? v : d); // a ceiling of 0/neg would divide-by-zero
 const basisOr = (v, d) => (v === 'window' || v === 'ceiling' ? v : d);
-const ctxDisplayOr = (v, d) => (v === 'basis' || v === 'window' ? v : d);
+const ctxDisplayOr = (v, d) => (v === 'basis' || v === 'window' || v === 'full' ? v : d);
 const hourOr = (v, d) => (isNum(v) && v >= 0 && v <= 23 ? v : d);
 const percentageOr = (v, d) => (v === 'consumed' || v === 'remaining' ? v : d);
 const numbersOr = (v, d) => (v === 'compact' || v === 'exact' ? v : d);

@@ -40,7 +40,7 @@ Use `--hide` to remove any segments you don't need: `/cc-cream:setup --hide writ
 
 **Peak hours.** Anthropic's rate-limit drain accelerates Mon–Fri during Pacific business hours. The `peak` segment tells you when the current window closes (`peak until 11:00`, in your local time) while you're in it, and counts down to the next one (`peak in 47m`) in the hour before it opens — so you can pace yourself or wait it out. No other Claude Code status tool surfaces this.
 
-**Context window.** `ctx` shows occupancy and input-token magnitude. On large-context models where "50% of window" still means 500k tokens, you can set a fixed-token ceiling instead — warnings fire at the same absolute count regardless of window size.
+**Context window.** `ctx` shows occupancy and input-token magnitude. The % is the one `/context` shows: since Claude Code 2.1.336 it counts against the auto-compact window, not the full window, unless auto-compact is off. Set `ctx.display=full` to show the fill of the whole window instead, or set a fixed-token ceiling so warnings fire at the same absolute count regardless of window size.
 
 **Session cost.** Cumulative spend including subagents, as estimated by Claude Code. Hidden when zero.
 
