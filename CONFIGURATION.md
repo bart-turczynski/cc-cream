@@ -151,7 +151,7 @@ The `cache` segment stays neutral while the hit rate is healthy, but turns **red
 
 ## `ttl` — source and thresholds
 
-With Claude Code ≥ 2.1.251, stdin carries `prompt_cache` and `ttl` reads it: a warm cache counts down to its `expires_at`, colored against its own `ttl` (`5m` or `1h`). When the cache is cold (not warm, or past `expires_at`), the segment reads `ttl:cold`, uncolored, once caching has been seen this session, and hides before that. Without `prompt_cache` (older Claude Code, or before the first response), `ttl` infers the window from the global `ttl` key and counts down from the last API activity. Set `CC_CREAM_DEBUG=1` to see which source drew the bar: the debug log names it as `ttlSource=prompt_cache` or `ttlSource=inferred`.
+With Claude Code ≥ 2.1.251, stdin carries `prompt_cache` and `ttl` reads it: a warm cache counts down to its `expires_at`, colored against its own `ttl` (`5m` or `1h`). When the cache is cold (not warm, or past `expires_at`), the segment reads `ttl:cold`, uncolored, once caching has been seen this session, and hides before that. Without a usable `prompt_cache` (older Claude Code, before the first response, a malformed object, or an `expires_at` more than 65 minutes ahead), `ttl` infers the window from the global `ttl` key and counts down from the last API activity. Set `CC_CREAM_DEBUG=1` to see which source drew the bar: the debug log names the countdown source as `ttlSource=prompt_cache` or `ttlSource=inferred`, and the color band's source as `ttlBand=` (inferred when `prompt_cache.ttl` is neither `5m` nor `1h`).
 
 Default: `amber: 50`, `red: 80` (percent of the TTL consumed).
 
