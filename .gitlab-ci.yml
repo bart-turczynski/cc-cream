@@ -44,6 +44,8 @@ variables:
 test:
   stage: test
   image: node:${NODE_VERSION}
+  # Untagged jobs race for shared-runner minutes; run on the local runner.
+  tags: [local-docker]
   <<: *pnpm
   # Prove the gate across the Node versions the dev toolchain supports. The floor
   # is the published `engines.node`, >=22.13.0: it was set when pnpm 11.3 imported
@@ -81,6 +83,8 @@ test:
 coverage:
   stage: test
   image: node:26
+  # Untagged jobs race for shared-runner minutes; run on the local runner.
+  tags: [local-docker]
   <<: *pnpm
   script:
     - pnpm install --frozen-lockfile
@@ -150,6 +154,8 @@ publish:
 sync-catalogue:
   stage: sync
   image: node:26
+  # Untagged jobs race for shared-runner minutes; run on the local runner.
+  tags: [local-docker]
   variables:
     GIT_STRATEGY: clone
     CATALOGUE_URL: gitlab.com/bart-turczynski/claude-plugins.git
