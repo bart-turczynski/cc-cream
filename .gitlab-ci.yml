@@ -123,7 +123,9 @@ publish:
   image: node:26
   tags: [saas-linux-small-amd64]
   # Waits for every leg of the tag pipeline's `test` matrix (Node 22 and 26):
-  # a red leg skips publish. That run is the gate for this tree.
+  # a red leg skips publish. That run is the gate for this tree. `needs` also
+  # narrows publish to `test` alone: a test-stage job given a tag rule later
+  # (e.g. coverage) no longer blocks publish unless it is added here too.
   needs: [test]
   <<: *pnpm
   id_tokens:
