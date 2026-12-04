@@ -23,8 +23,8 @@ export function render(data, cfg, env, now, prevSessionState = null, ttlAnchorMs
   const byOrder = (a, b) => cfg.segments[a].order - cfg.segments[b].order;
   const draw = (id) => paint(segs[id].text, segs[id].color);
 
-  // A row-1 segment that no zone names still lands on row 1: it joins zone 1, which
-  // sorts by `order` like every zone does.
+  // A row-1 segment that no zone names still lands on row 1: it joins the main zone
+  // (ROW1_ZONES[0], registry zone 0), which sorts by `order` like every zone does.
   const zoned = new Set(ROW1_ZONES.flat());
   const unzoned = Object.keys(cfg.segments).filter((id) => !zoned.has(id));
   const zones = ROW1_ZONES.map((zone, i) => (i === 0 ? [...zone, ...unzoned] : zone));

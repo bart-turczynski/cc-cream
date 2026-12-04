@@ -31,10 +31,10 @@ All under `plugin/src/`. Node built-ins only, ESM, no runtime deps.
 | Module | Role |
 | --- | --- |
 | `cc-cream.js` | Entrypoint: stdin → parse → render → stdout. Orchestrates session state I/O and re-exports the other modules' public API. |
-| `defaults.js` | `DEFAULTS` object, `ROW1_ZONES` zone layout, `ANSI` color codes. |
+| `defaults.js` | The segment registry, one entry per segment (id, row-1 zone, config defaults), and the `DEFAULTS` object and `ROW1_ZONES` zone layout derived from it; `ANSI` color codes. |
 | `config.js` | Loads and merges `~/.claude/cc-cream.json` onto `DEFAULTS` via a schema-table of per-field normalizers. The same table backs `checkConfig()`, the `--check-config` doctor. |
 | `render.js` | Assembles enabled and visible segments into ≤3 rows. `buildSegments()` returns the raw segment map, shared with the debug path. |
-| `segments.js` | Per-segment rendering, returning `{ text, color }` or `null`. Pure — no filesystem access; the TTL anchor is injected, resolved in `cc-cream.js`. |
+| `segments.js` | Per-segment rendering, returning `{ text, color }` or `null`; `renderSegments()` returns one entry per registry id. Pure — no filesystem access; the TTL anchor is injected, resolved in `cc-cream.js`. |
 | `ttl.js` | TTL resolution: `resolveTtl()`, `hasWindow()`. |
 | `utils.js` | `paint()`, `band()`, `countdown()`, `isPeak()`, `fmtNum()`. |
 | `state.js` | Session state: `readState()` / `writeState()` to `~/.claude/cc-cream-state.json`, keyed by `session_id`. |
@@ -54,8 +54,15 @@ Session state must be keyed by `session_id`. Skip state I/O entirely when
 
 ## Segments
 
-Sixteen segments, all configurable via `~/.claude/cc-cream.json`. `ROW1_ZONES`
-in `defaults.js` is the canonical row-1 layout.
+Sixteen segments, all configurable via `~/.claude/cc-cream.json`. The segment
+registry in `defaults.js` defines each one: its defaults, and its row-1 zone,
+from which `ROW1_ZONES` is derived. A segment with no zone that is moved to row 1
+joins the first zone. Adding a segment means a registry entry, its render
+function in `segments.js`, its row in the `CONFIGURATION.md` catalog, the
+`EXPECTED_DEFAULTS` (and, with a zone, `EXPECTED_ROW1_ZONES`) literal in
+`tests/unit/registry.test.js`, and a `SEGMENT_FIELDS` normalizer in `config.js`
+for any new config field: without one, `mergeConfig` drops the user's value
+silently.
 
 - **Row 1** — `ctx`, `cache`, `write`, `ttl`, `api_ratio`, `tokens_in`, `tokens_out`, `cost`
 - **Row 2** — `5h`, `7d`, `burn`, `peak`. Hidden entirely for API users, who have no `rate_limits` in stdin.
