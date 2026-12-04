@@ -80,6 +80,12 @@ All notable changes to cc-cream are documented here. Format follows
   or slower refresh was reset. A valid value (a number of 1 or more) on a cc-cream
   line now survives both; a missing or invalid value, and a foreign statusLine
   being replaced, still get 60.
+- **A segment set to `row: 1` now draws there.** Row 1 built only from the zones in
+  `ROW1_ZONES`, so `model`, `effort`, `thinking`, `session_name`, `5h`, `7d`, `burn`
+  and `peak` moved to row 1 by config vanished. A row-1 segment that no zone names
+  now joins zone 1, which sorts by `order`. `CONFIGURATION.md` and the README show
+  the real defaults again: effort and thinking sit on row 3, and `tokens_in` and
+  `tokens_out` are listed. Default output is unchanged.
 
 ## [0.5.4] — 2026-09-05
 

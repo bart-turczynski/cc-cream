@@ -60,14 +60,16 @@ The statusLine refresh interval lives in `settings.json`, not here: set `refresh
     "write":        { "on": true, "row": 1, "order": 3.5 },
     "ttl":          { "on": true, "row": 1, "order": 4, "amber": 50, "red": 80 },
     "cost":         { "on": true, "row": 1, "order": 5 },
-    "effort":       { "on": true, "row": 1, "order": 6 },
-    "thinking":     { "on": true, "row": 1, "order": 7 },
-    "api_ratio":    { "on": true, "row": 1, "order": 8 },
+    "api_ratio":    { "on": true, "row": 1, "order": 6 },
+    "tokens_in":    { "on": true, "row": 1, "order": 7 },
+    "tokens_out":   { "on": true, "row": 1, "order": 8 },
     "5h":           { "on": true, "row": 2, "order": 1, "amber": 75, "red": 90 },
     "burn":         { "on": true, "row": 2, "order": 1.5 },
     "7d":           { "on": true, "row": 2, "order": 2, "amber": 75, "red": 90 },
     "peak":         { "on": true, "row": 2, "order": 3, "start": 5, "end": 11, "lead": 60 },
     "model":        { "on": true, "row": 3, "order": 0.5 },
+    "thinking":     { "on": true, "row": 3, "order": 0.6 },
+    "effort":       { "on": true, "row": 3, "order": 0.7 },
     "session_name": { "on": true, "row": 3, "order": 1 }
   }
 }
@@ -97,15 +99,17 @@ Colored segments additionally accept threshold keys. Thresholds mark the **lower
 | `write` | 1 | `write:4%` | last-turn cache creation rate (new writes / total tokens) | neutral |
 | `ttl` | 1 | `ttl:00:52` | time remaining before cache expires (counts down to 00:00) | `<50%` green · `50–80%` amber · `≥80%` red |
 | `cost` | 1 | `~$4.50` | session cost incl. subagents; `~` = CC's estimate | neutral; hidden when zero |
-| `effort` | 1 | `effort:high` | reasoning effort level (requires CC ≥ 2.1.145) | neutral |
-| `thinking` | 1 | `think:on` | thinking mode indicator (requires CC ≥ 2.1.145) | neutral |
 | `api_ratio` | 1 | `∿ api:74%` | fraction of wall time spent on API calls | neutral |
+| `tokens_in` | 1 | `in:30k` | input tokens in the context window | neutral |
+| `tokens_out` | 1 | `out:452` | output tokens of the latest API call | neutral |
 | `5h` | 2 | `5h:23% ↺ 2h14m` | 5-hour rate-limit window + reset countdown | `≥75` amber · `≥90` red |
 | `burn` | 2 | `~38m` | estimated minutes until 5h cap at current pace | neutral; hidden when ETA > 5h or no prior sample |
 | `7d` | 2 | `7d:41% ↺ 4d` | weekly rate-limit window + reset countdown | same as 5h |
 | `peak` | 2 | `peak until 11:00` · `peak in 47m` | weekday Pacific-time window where 5h drains faster | amber; hidden outside window |
 | `model` | 3 | `Sonnet 4.6` | current model name | none |
 | `session_name` | 3 | `My project session` | conversation name from CC | none |
+| `effort` | 3 | `effort:high` | reasoning effort level (requires CC ≥ 2.1.145) | neutral |
+| `thinking` | 3 | `think:on` | thinking mode indicator (requires CC ≥ 2.1.145) | neutral |
 
 All segments default to **on**. Use `--hide` / `--show` (see above) or set `"on": false` in `~/.claude/cc-cream.json` to hide any you don't need.
 
@@ -118,10 +122,10 @@ Row 2 is hidden entirely for API users (no `rate_limits` in stdin). Row 3 suppre
 Row 1 has two zones separated by ` | `:
 
 ```
-[ctx · cache · write · ttl · effort · thinking · api_ratio] | [cost]
+[ctx · cache · write · ttl · api_ratio · tokens_in · tokens_out] | [cost]
 ```
 
-Segments within zone 1 are also separated by ` | `. Segments moved off their default row via config must land in a zone to appear on row 1.
+Segments within zone 1 are also separated by ` | `, and the zone sorts by `order`. A segment set to `row: 1` that no zone names joins zone 1, so it needs no zone entry; a low `order` puts it left of `ctx`.
 
 ## `ctx` — specific keys
 
