@@ -2,7 +2,7 @@
 // cc-cream consent-based installer (PRD §7, §14.1). It copies the runtime
 // modules into ~/.claude/cc-cream and writes one `statusLine` block into the
 // user's settings.json after showing the change. It detects and confirms before
-// replacing an existing line, preserves any user `padding`, and surfaces the
+// replacing an existing line, preserves any user `padding` and `refreshInterval`, and surfaces the
 // trust/restart requirement.
 //
 // The pure `plan()` function does all the decision-making (no I/O) so it is
@@ -70,8 +70,17 @@ export function statusLineCommand(nodePath, entrypoint) {
   return `[ -f "${ep}" ] || exit 0; exec "${node}" "${ep}"`;
 }
 
+// The statusLine refresh period, in seconds. 60 is the default. A value the user
+// sets on a cc-cream line (any finite number >= 1) is kept by plan() and counts as
+// installed; anything else is rewritten to the default.
+const DEFAULT_REFRESH_INTERVAL = 60;
+function isValidRefreshInterval(v) {
+  return Number.isFinite(v) && v >= 1;
+}
+
 // `desired` is considered already installed if it matches the planned command
-// verbatim (so a changed version path or node path re-plans), at refreshInterval 60.
+// verbatim (so a changed version path or node path re-plans) and carries a valid
+// refreshInterval, whatever its value.
 function isInstalled(existing, command) {
   return (
     !!existing &&
@@ -79,7 +88,7 @@ function isInstalled(existing, command) {
     existing.type === 'command' &&
     typeof existing.command === 'string' &&
     existing.command === command &&
-    existing.refreshInterval === 60
+    isValidRefreshInterval(existing.refreshInterval)
   );
 }
 
@@ -140,7 +149,14 @@ export function plan(settings, { entrypoint, consent, nodePath } = {}) {
   const messages = [];
 
   const command = statusLineCommand(nodePath, entrypoint);
-  const desired = { type: 'command', command, refreshInterval: 60 };
+  // A cc-cream line keeps the refreshInterval the user set on it. A foreign line
+  // never lends its interval: a consented replace gets the default.
+  const keepInterval = isCcCreamStatusLine(existing) && isValidRefreshInterval(existing.refreshInterval);
+  const desired = {
+    type: 'command',
+    command,
+    refreshInterval: keepInterval ? existing.refreshInterval : DEFAULT_REFRESH_INTERVAL,
+  };
   // Preserve any user padding — it shrinks the 80-col budget (PRD §7).
   if (existing && typeof existing === 'object' && existing.padding !== undefined) {
     desired.padding = existing.padding;
