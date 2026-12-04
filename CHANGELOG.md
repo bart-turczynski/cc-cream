@@ -65,6 +65,11 @@ All notable changes to cc-cream are documented here. Format follows
   and added a stray `v0.2.1` tag, twice. A support file now drops the variables
   `git rev-parse --local-env-vars` lists before any test runs git, and a test
   reruns the sandbox release tests with `GIT_DIR` aimed at a decoy repo to pin it.
+- **A `refreshInterval` you set on the cc-cream statusLine is kept.** `/cc-cream:setup`
+  and the SessionStart keep-fresh re-pin wrote 60 seconds every time, so a faster
+  or slower refresh was reset. A valid value (a number of 1 or more) on a cc-cream
+  line now survives both; a missing or invalid value, and a foreign statusLine
+  being replaced, still get 60.
 
 ## [0.5.4] — 2026-09-05
 

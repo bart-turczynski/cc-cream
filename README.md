@@ -168,6 +168,8 @@ Every display decision is also configurable by hand in `~/.claude/cc-cream.json`
 cc-cream-setup --check-config
 ```
 
+The statusLine refresh interval lives in `~/.claude/settings.json`: set `refreshInterval` (seconds, default 60) on the statusLine entry, and cc-cream keeps your value through setup and plugin updates.
+
 Full reference: [CONFIGURATION.md](CONFIGURATION.md).
 
 ## Troubleshooting
