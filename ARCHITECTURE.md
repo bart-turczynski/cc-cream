@@ -57,8 +57,12 @@ Session state must be keyed by `session_id`. Skip state I/O entirely when
 Sixteen segments, all configurable via `~/.claude/cc-cream.json`. The segment
 registry in `defaults.js` defines each one: its defaults, and its row-1 zone,
 from which `ROW1_ZONES` is derived. A segment with no zone that is moved to row 1
-joins the first zone. Adding a segment means one registry entry plus its render
-function in `segments.js`.
+joins the first zone. Adding a segment means a registry entry, its render
+function in `segments.js`, its row in the `CONFIGURATION.md` catalog, the
+`EXPECTED_DEFAULTS` (and, with a zone, `EXPECTED_ROW1_ZONES`) literal in
+`tests/unit/registry.test.js`, and a `SEGMENT_FIELDS` normalizer in `config.js`
+for any new config field: without one, `mergeConfig` drops the user's value
+silently.
 
 - **Row 1** — `ctx`, `cache`, `write`, `ttl`, `api_ratio`, `tokens_in`, `tokens_out`, `cost`
 - **Row 2** — `5h`, `7d`, `burn`, `peak`. Hidden entirely for API users, who have no `rate_limits` in stdin.
