@@ -6,6 +6,16 @@ All notable changes to cc-cream are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Citation metadata, checked by the gate.** `.zenodo.json` and
+  `CITATION.cff` describe cc-cream for a future Zenodo archive and name the
+  current release. `scripts/check-citation-nonr.py`, vendored from seor, runs
+  in `pretest` as `pnpm run citation:check` and fails when either file's
+  version differs from `package.json`; it needs `python3` on `PATH`.
+  `pnpm run release` bumps both files (and `CITATION.cff` `date-released:`)
+  with the other version locations and stages them in the release commit.
+
 ### Changed
 
 - **`features/` is frozen; new tests are plain `node:test` code.** Agents write

@@ -42,10 +42,13 @@ This document is the part the skill does not repeat: what was configured once,
 why it has to be exactly that, and what to check when CI fails.
 
 > **Why a script and not bare `pnpm version`:** `pnpm version` only bumps
-> `package.json`, leaving `plugin/.claude-plugin/plugin.json` and the CHANGELOG to
-> hand-sync — which the CI gate (`features/25`: version == latest CHANGELOG entry,
-> and plugin.json == package.json) then fails on. `scripts/release.mjs` keeps all
-> three in lockstep so the gate stays green across the bump, and its preflight
+> `package.json`, leaving `plugin/.claude-plugin/plugin.json`, the CHANGELOG and
+> the citation metadata to hand-sync — which the CI gate (`features/25`: version
+> == latest CHANGELOG entry, and plugin.json == package.json; the `citation:check`
+> step of `pretest`: `.zenodo.json` and `CITATION.cff` == package.json) then fails
+> on. `scripts/release.mjs` keeps all five in lockstep (and sets `CITATION.cff`
+> `date-released:` to the release date) so the gate stays green across the bump,
+> and its preflight
 > refuses anything but a clean `main` with content under `## [Unreleased]`, so it
 > never leaves a half-bumped tree.
 

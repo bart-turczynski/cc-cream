@@ -54,14 +54,15 @@ Pick the bump from what is under `[Unreleased]`: breaking change → `major`, ne
 pnpm run release minor   # or patch / major / an explicit X.Y.Z
 ```
 
-One command bumps `package.json`, `plugin/.claude-plugin/plugin.json` and the CHANGELOG in lockstep,
-rolls `[Unreleased]` into a dated `## [x.y.z]` section, runs `pnpm test` as the gate, then commits
-`Release vX.Y.Z` and writes an **annotated** tag. Nothing is pushed.
+One command bumps `package.json`, `plugin/.claude-plugin/plugin.json`, the CHANGELOG, `.zenodo.json`
+and `CITATION.cff` (`version:` and `date-released:`) in lockstep, rolls `[Unreleased]` into a dated
+`## [x.y.z]` section, runs `pnpm test` as the gate, then commits `Release vX.Y.Z` and writes an
+**annotated** tag. Nothing is pushed.
 
 If the gate fails the tree is already bumped. Fix the failure and re-run, or back out completely:
 
 ```bash
-git checkout -- package.json plugin/.claude-plugin/plugin.json CHANGELOG.md
+git checkout -- package.json plugin/.claude-plugin/plugin.json CHANGELOG.md .zenodo.json CITATION.cff
 ```
 
 ## 3. Review, then push
