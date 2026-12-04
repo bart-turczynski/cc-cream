@@ -23,7 +23,13 @@ export function render(data, cfg, env, now, prevSessionState = null, ttlAnchorMs
   const byOrder = (a, b) => cfg.segments[a].order - cfg.segments[b].order;
   const draw = (id) => paint(segs[id].text, segs[id].color);
 
-  const row1 = ROW1_ZONES.map((zone) => zone.filter((id) => visible(id, 1)).sort(byOrder).map(draw).join(' | '))
+  // A row-1 segment that no zone names still lands on row 1: it joins zone 1, which
+  // sorts by `order` like every zone does.
+  const zoned = new Set(ROW1_ZONES.flat());
+  const unzoned = Object.keys(cfg.segments).filter((id) => !zoned.has(id));
+  const zones = ROW1_ZONES.map((zone, i) => (i === 0 ? [...zone, ...unzoned] : zone));
+
+  const row1 = zones.map((zone) => zone.filter((id) => visible(id, 1)).sort(byOrder).map(draw).join(' | '))
     .filter((z) => z.length > 0)
     .join(' | ');
 

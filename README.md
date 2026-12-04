@@ -19,16 +19,16 @@ Keeps your cache health, context fill, rate-limit budgets, and session cost visi
 With all segments enabled:
 
 ```
-ctx:21% [43k] | cache:99% | write:2% | ttl:60 | effort:high | think:on | ∿ api:74% | ~$0.23
+ctx:21% [43k] | cache:99% | write:2% | ttl:60 | ∿ api:74% | in:43k | out:812 | ~$0.23
 5h:13% ↺2h57m | ~3h12m | 7d:6% ↺Sat 21:00 | peak until 11:00
-Sonnet 4.6 | My project session
+Sonnet 4.6 | think:on | effort:high | My project session
 ```
 
-**Row 1 — this session:** context-window fill, cache hit rate, TTL countdown, session cost, cache write rate, effort level, thinking mode, API time ratio.
+**Row 1 — this session:** context-window fill, cache hit rate, cache write rate, TTL countdown, API time ratio, input and output tokens, session cost.
 
 **Row 2 — rate-limit budgets:** 5h and 7d window usage with reset countdowns and a burn-rate projection. Hidden for API users.
 
-**Row 3 — identity:** model name and session name.
+**Row 3 — identity:** model name, thinking mode, effort level and session name.
 
 Use `--hide` to remove any segments you don't need: `/cc-cream:setup --hide write,api_ratio,thinking`.
 
@@ -135,7 +135,7 @@ cc-cream-setup --hide 5h,7d,peak
 cc-cream-setup --show all
 ```
 
-`--show all` re-enables everything. `--hide` overrides `--show` when both name the same segment. Valid segment names: `ctx` `cache` `write` `ttl` `effort` `thinking` `api_ratio` `cost` `5h` `7d` `burn` `peak` `model` `session_name`.
+`--show all` re-enables everything. `--hide` overrides `--show` when both name the same segment. Valid segment names: `ctx` `cache` `write` `ttl` `effort` `thinking` `api_ratio` `tokens_in` `tokens_out` `cost` `5h` `7d` `burn` `peak` `model` `session_name`.
 
 ### Set config values
 
