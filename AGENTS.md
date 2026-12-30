@@ -34,10 +34,10 @@ skips itself when `command -v claude` fails (a frozen scenario carries
 absent from a fresh clone.
 
 GitLab is the source of truth. GitHub carries a read-only push mirror with
-Actions off: add no `.github/workflows/`, and never push there. Setup: seor
+Actions off: add no `.github/workflows/`, and never push there. Setup: rseo
 `design/github-mirror.md`.
 
-`scripts/check-citation-nonr.py` (run by `pretest`) is vendored from seor:
+`scripts/check-citation-nonr.py` (run by `pretest`) is vendored from rseo:
 change it there first, then copy it here byte for byte, never edit it here.
 
 For module layout, data flow and diagnostics, see ARCHITECTURE.md.

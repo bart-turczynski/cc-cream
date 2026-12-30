@@ -86,7 +86,7 @@ from pathlib import Path
 
 # --- fleet sync --------------------------------------------------------------
 #
-# THIS FILE IS VENDORED. seor holds the reference copy; each non-R repository
+# THIS FILE IS VENDORED. rseo holds the reference copy; each non-R repository
 # carrying citation metadata holds a byte-identical implementation, because a
 # fresh clone's hooks cannot depend on a sibling checkout. The mechanism is
 # check-citation.py's (SEOR-tssbiedr): the digest below covers the
@@ -107,7 +107,7 @@ from pathlib import Path
 # One line out means every copy is in sync. Re-bless it in every copy in the
 # same change, never in one. It is a different digest from check-citation.py's
 # on purpose: the two scripts are re-blessed independently (ADR 0006).
-IMPLEMENTATION_DIGEST = "873c7ef89644e906"
+IMPLEMENTATION_DIGEST = "750086ad09f1c622"
 
 
 SOURCES = ("package-json", "git-tag")
